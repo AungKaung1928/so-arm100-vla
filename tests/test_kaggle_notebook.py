@@ -144,6 +144,13 @@ def test_install_cell_pins_the_tested_lerobot_and_real_extras():
     assert set(extras.split(",")) <= set(md.metadata("lerobot").get_all("Provides-Extra"))
 
 
+def test_install_cell_pins_the_mujoco_evaluation_runs_on():
+    """The first T4 run recorded under MuJoCo 4.1.0 and was evaluated under 3.13.0: contacts differ."""
+    src = "".join(next(c["source"] for c in mk.build()["cells"] if "uv pip" in "".join(c["source"])))
+    req = open(os.path.join(HERE, "..", "requirements.txt")).read()
+    assert re.search(r'"(mujoco==[\d.]+)"', src).group(1) == re.search(r"^mujoco==[\d.]+", req, re.M).group(0)
+
+
 def test_preflight_flags_changed_sim_lines_but_not_additions(tmp_path):
     import subprocess
     spec = importlib.util.spec_from_file_location("preflight", os.path.join(HERE, "..", "kaggle", "preflight.py"))

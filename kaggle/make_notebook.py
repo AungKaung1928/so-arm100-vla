@@ -6,6 +6,7 @@ import json
 import os
 
 SIM_REV = "4f9b6b1"   # so-arm100-sim commit with `record --smolvla`
+MUJOCO = "3.13.0"     # the version evaluation runs on (requirements.txt); unpinned, Kaggle took 4.1.0 and contacts differ
 COMBOS = " ".join(f"{p}:distractors" for p in (
     "reach:red reach:green reach:blue push:green push:blue "
     "lift:red lift:green pick_place:red pick_place:blue").split())
@@ -47,7 +48,7 @@ set -e
 pip -q install uv
 uv venv -q -p 3.12 /kaggle/temp/venv
 uv pip -q install -p /kaggle/temp/venv/bin/python "lerobot[smolvla,training]==0.6.1" \\
-  "so-arm100-sim[lerobot] @ git+https://github.com/AungKaung1928/so-arm100-sim@{SIM_REV}"
+  "so-arm100-sim[lerobot] @ git+https://github.com/AungKaung1928/so-arm100-sim@{SIM_REV}" "mujoco=={MUJOCO}"
 /kaggle/temp/venv/bin/python -c "import lerobot, so_arm100_sim, torch; print(torch.__version__, torch.cuda.is_available())\""""),
     ("code", """# GL check: EGL first; fall back to OSMesa (apt is fine on Kaggle, not on the laptop)
 PY = "/kaggle/temp/venv/bin/python"

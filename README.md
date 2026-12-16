@@ -6,7 +6,7 @@ Language-conditioned multitask policy for simulated SO-ARM100 tabletop tasks, tr
 
 The hash-encoder policy on `reach:red`, real time: one episode it solves, one it does not. It solved 4 of 8 such episodes (`runs/act_closed_loop.json`); rebuild with `scripts/make_demo.py`.
 
-Success rate per split, nominal physics, 20 episodes × 5 evaluation seeds per (task, colour) cell, mean ± sd over seeds, one training seed per row. Measured 2026-09-24.
+Success rate per split, nominal physics, 20 episodes × 5 evaluation seeds per (task, colour) cell, mean ± sd over seeds, one training seed per row. Measured 2026-09-24. Evaluation seed 0 reuses the `reach:red` training scenes, so `seen` and `paraphrase` are slightly high: over seeds 1-4 `seen` is 0.092, 0.079 and 0.126.
 
 | policy | `seen` (training templates, training pairs) | `paraphrase` (held-out templates) | `combo` (held-out pairs) |
 |---|---|---|---|
@@ -33,7 +33,7 @@ flowchart LR
     T["3 tokens → 128-wide transformer<br/>0.8M params, L1 loss<br/>162 training episodes"] --> A["chunk of 10 joint targets<br/>ChunkEnsembler → arm at 20 Hz"]
 ```
 
-Success rates are low: 0.8M parameters trained on 162 episodes. That is the baseline the SmolVLA fine-tune ([`kaggle/RUNBOOK.md`](kaggle/RUNBOOK.md)) has to beat. It has trained once, 676 steps on a Kaggle T4; in a smoke check of one episode per pair it solved 3 of 3 `reach` pairs, 0 of 6 other training pairs and 0 of 3 held-out pairs. That is too few episodes for a success rate, so it has no row above.
+Success rates are low: 0.8M parameters trained on 162 episodes. That is the baseline the SmolVLA fine-tune ([`kaggle/RUNBOOK.md`](kaggle/RUNBOOK.md)) has to beat. It has trained once, 676 steps on a Kaggle T4; in a smoke check of one episode per pair it solved 3 of 3 `reach` pairs, 0 of 6 other training pairs and 0 of 3 held-out pairs, all on one cube layout that was in its training data. That is no success rate, so it has no row above. Its joint error is 6-11° on its own demonstrations, and the contact tasks need about 1° or less ([why it fails](docs/RESULTS.md#why-the-contact-tasks-fail)).
 
 ## Quick start
 

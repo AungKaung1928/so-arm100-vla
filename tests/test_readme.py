@@ -234,3 +234,43 @@ def test_smolvla_finetune_smoke_counts():
     held = [sum(v[i] for v in combo.values()) for i in (0, 1)]
     assert (f"{seen['reach'][0]} of {seen['reach'][1]} `reach` pairs, {other[0]} of {other[1]} other training pairs "
             f"and {held[0]} of {held[1]} held-out pairs") in README
+
+
+def test_seed_overlap_note():
+    rest = {"seen": [], "paraphrase": []}
+    first, others = [], []
+    for tag in ROWS:
+        for split in rest:
+            cells = run(f"eval_policy_{tag}_s0_{split}")["cells"]
+            seeds = [c["per_seed"] for c in cells.values()]
+            rest[split].append(f"{sum(sum(s[1:]) / 4 for s in seeds) / len(seeds):.3f}")
+            if split == "seen":
+                red = next(c["per_seed"] for k, c in cells.items() if "reach:red" in k)
+                first.append(red[0])
+                others.append(sum(red[1:]) / 4)
+    for split, r in rest.items():
+        assert f"{r[0]}, {r[1]} and {r[2]}" in README.replace("\n", " "), (split, r)
+    assert (min(first), max(first)) == (0.6, 0.65)
+    assert 0.225 <= min(others) + 1e-9 and max(others) <= 0.30 + 1e-9
+
+
+def test_contact_failure_tables():
+    err = run("smolvla_diag_model")["abs_error_deg"]
+    tol = run("smolvla_diag_data")["replay_success_by_chunk_offset_sd_deg"]
+    for pair in ("reach:red", "push:green", "lift:red", "pick_place:red"):
+        a, b = err[pair + "/training"], err[pair + "/new"]
+        assert a["chunks"] == b["chunks"] == 6
+        for got, shown in zip((a["chunk"], b["chunk"], a["hold_still"]),
+                              next(l for l in README.splitlines() if l.startswith(f"| `{pair}` |") and "°" in l)
+                              .replace("°", "").split("|")[2:5]):
+            assert abs(got - float(shown)) <= 0.0501, (pair, got, shown)
+        t = tol[pair + ":distractors"]
+        cells = " | ".join(f"{t[k]:.2f}" for k in ("0.0", "0.5", "1.0", "2.0", "5.0"))
+        assert f"| `{pair}` | {cells} |" in README
+    v = run("smolvla_diag_mujoco")
+    assert (v["recorded_mujoco"], v["replay_mujoco"]) == ("4.1.0", "3.13.0")
+    want = {"reach": {1.0}, "push": {0.85}, "lift": {0.6, 0.65}, "pick_place": {0.6}}
+    for t, w in want.items():
+        assert {x for k, x in v["replay_success"].items() if k.startswith(t + ":")} == w
+    assert not any(e["success"] or e["grasped"] for k, r in run("smolvla_diag_model")["closed_loop"].items()
+                   if not k.startswith("reach") for e in r)

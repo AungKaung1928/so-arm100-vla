@@ -1,0 +1,16 @@
+{
+  "recorded_mujoco": "4.1.0",
+  "replay_mujoco": "3.13.0",
+  "replay_success": {
+    "reach:red:distractors": 1.0,
+    "reach:green:distractors": 1.0,
+    "reach:blue:distractors": 1.0,
+    "push:green:distractors": 0.85,
+    "push:blue:distractors": 0.85,
+    "lift:red:distractors": 0.6,
+    "lift:green:distractors": 0.65,
+    "pick_place:red:distractors": 0.6,
+    "pick_place:blue:distractors": 0.6
+  },
+  "episodes_per_pair": 20
+}
