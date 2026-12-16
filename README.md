@@ -33,7 +33,7 @@ flowchart LR
     T["3 tokens → 128-wide transformer<br/>0.8M params, L1 loss<br/>162 training episodes"] --> A["chunk of 10 joint targets<br/>ChunkEnsembler → arm at 20 Hz"]
 ```
 
-Success rates are low: 0.8M parameters trained on 162 episodes. That is the baseline the SmolVLA fine-tune ([`kaggle/RUNBOOK.md`](kaggle/RUNBOOK.md), prepared, not run yet) has to beat.
+Success rates are low: 0.8M parameters trained on 162 episodes. That is the baseline the SmolVLA fine-tune ([`kaggle/RUNBOOK.md`](kaggle/RUNBOOK.md)) has to beat. It has trained once, 676 steps on a Kaggle T4; in a smoke check of one episode per pair it solved 3 of 3 `reach` pairs, 0 of 6 other training pairs and 0 of 3 held-out pairs. That is too few episodes for a success rate, so it has no row above.
 
 ## Quick start
 

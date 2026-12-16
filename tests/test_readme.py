@@ -214,3 +214,23 @@ def test_verify_sh_train_command_reproduces_tracked_cfg(tag):
     for flag, key in (("--lr", "lr"), ("--batch-size", "batch_size"), ("--k", "k"), ("--d", "d"), ("--layers", "layers")):
         m = re.search(rf'add_argument\("{flag}", type=(\w+), default=([^)]+)\)', src)
         assert m and {"int": int, "float": float}[m.group(1)](m.group(2)) == cfg[key], (flag, m and m.group(2), cfg[key])
+
+
+def test_smolvla_finetune_smoke_counts():
+    def tally(name, split):
+        out = {}
+        for key, c in run(name)["cells"].items():
+            assert key.startswith(split + "/") and c["n_episodes"] * len(c["seeds"]) == 1   # "one episode per pair"
+            won, n = out.get(c["task"].split(":")[0], (0, 0))
+            out[c["task"].split(":")[0]] = (won + round(c["success_rate"]), n + 1)
+        return out
+
+    tasks = ("reach", "push", "lift", "pick_place")
+    seen, combo = tally("smolvla_ft_smoke_seen", "seen"), tally("smolvla_ft_smoke", "combo")
+    for label, t, name in (("training", seen, "smolvla_ft_smoke_seen"), ("held-out", combo, "smolvla_ft_smoke")):
+        cells = " | ".join("{}/{}".format(*t[k]) if k in t else "n/a" for k in tasks)
+        assert f"| {label} | {cells} | `runs/{name}.json` |" in README
+    other = [sum(seen[k][i] for k in tasks[1:]) for i in (0, 1)]
+    held = [sum(v[i] for v in combo.values()) for i in (0, 1)]
+    assert (f"{seen['reach'][0]} of {seen['reach'][1]} `reach` pairs, {other[0]} of {other[1]} other training pairs "
+            f"and {held[0]} of {held[1]} held-out pairs") in README
