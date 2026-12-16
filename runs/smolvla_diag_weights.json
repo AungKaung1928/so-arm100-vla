@@ -1,0 +1,25 @@
+{
+  "ckpt": "runs/kaggle_t4/train/checkpoints/last/pretrained_model",
+  "weights": {
+    "projections/float32->float32": {
+      "count": 1635152,
+      "changed": 0.9733,
+      "changed_at_bfloat16": 0.931
+    },
+    "expert/bfloat16->bfloat16": {
+      "count": 96607440,
+      "changed": 0.5453,
+      "changed_at_bfloat16": 0.5453
+    },
+    "expert/float32->float32": {
+      "count": 1638400,
+      "changed": 1.0,
+      "changed_at_bfloat16": 0.9501
+    },
+    "vlm_frozen/bfloat16->bfloat16": {
+      "count": 350165184,
+      "changed": 0.0,
+      "changed_at_bfloat16": 0.0
+    }
+  }
+}

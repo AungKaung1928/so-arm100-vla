@@ -5,8 +5,10 @@ Kept as a script so the notebook is diffable and testable (tests/test_kaggle_not
 import json
 import os
 
-SIM_REV = "4f9b6b1"   # so-arm100-sim commit with `record --smolvla`
+SIM_REV = "ea9f95c"   # so-arm100-sim commit with `record --smolvla --distinct-scenes`
 MUJOCO = "3.13.0"     # the version evaluation runs on (requirements.txt); unpinned, Kaggle took 4.1.0 and contacts differ
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "train_f32.py"), encoding="utf-8") as _f:
+    TRAIN_F32 = _f.read()   # written to disk by the notebook: Kaggle has no checkout of this repository
 COMBOS = " ".join(f"{p}:distractors" for p in (
     "reach:red reach:green reach:blue push:green push:blue "
     "lift:red lift:green pick_place:red pick_place:blue").split())
@@ -20,22 +22,27 @@ Steps, expected times and the result check: `kaggle/RUNBOOK.md`.
 
 What runs:
 1. Python 3.12 venv (lerobot needs >= 3.12) with `lerobot[smolvla,training]==0.6.1` and so-arm100-sim @ `{SIM_REV}`.
-2. Records 20 successful scripted-expert episodes for each of the 9 training (task, colour) pairs,
+2. Records 40 successful scripted-expert episodes for each of the 9 training (task, colour) pairs,
    with all three cubes on the table (distractors), in the smolvla_base layout (`record --smolvla`: cameras top/front/side -> camera1..3, 6-d state).
+   Every pair has its own cube layouts, none of them an evaluation scene (`--distinct-scenes --seed 1`).
    Held-out pairs lift:blue, push:red, pick_place:green are never recorded.
-3. Timing run: 20 steps, batch 32 -> 16 -> 8 until it fits; prints s/step (update + data loading).
-4. Fine-tune from `lerobot/smolvla_base` for as many steps as fit in `TRAIN_HOURS`.
+3. Timing runs: 20 steps with the frozen VLM in float16, then float32, batch 32 -> 16 -> 8 until it fits; keeps the faster one.
+   The trained weights are float32 in both (`kaggle/train_f32.py`).
+4. Fine-tune from `lerobot/smolvla_base` for as many steps as fit in `TRAIN_HOURS` and the session.
 5. Writes `/kaggle/working/smolvla_sim.zip` (last checkpoint weights + processors, logs). Download it; evaluation runs on the laptop CPU.
 
 The venv, the dataset and the checkpoints live in `/kaggle/temp` (not saved): the saved output folder
-`/kaggle/working` is capped at 20 GB and only needs the zip and `train.log`.
+`/kaggle/working` is capped at 20 GB and only needs the zip and the logs.
 
 Measured before this notebook (laptop CPU, 4 threads, batch 2): 75-86 s/step, 100M of 450M params trainable.
-No GPU number exists yet: this notebook produces the first one (label results "Kaggle T4")."""
+First T4 run (2026-12-12, everything in bfloat16): batch 32, 13.5 s/step, 676 steps in 2.5 h."""
 
 CELLS = [
-    ("code", """TRAIN_HOURS = 2.5     # Kaggle session limit is 12 h; keep margin for recording + zip
-EPISODES_PER_PAIR = 20
+    ("code", """import time
+T_START = time.time()
+TRAIN_HOURS = 8.0       # upper limit; shortened when recording took longer than planned
+SESSION_HOURS = 11.0    # training ends by then: Kaggle stops a session at 12 h and keeps nothing
+EPISODES_PER_PAIR = 40
 import os, sys, subprocess
 os.environ["MUJOCO_GL"] = "egl"
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"   # T4 x2: one process, one GPU
@@ -50,6 +57,9 @@ uv venv -q -p 3.12 /kaggle/temp/venv
 uv pip -q install -p /kaggle/temp/venv/bin/python "lerobot[smolvla,training]==0.6.1" \\
   "so-arm100-sim[lerobot] @ git+https://github.com/AungKaung1928/so-arm100-sim@{SIM_REV}" "mujoco=={MUJOCO}"
 /kaggle/temp/venv/bin/python -c "import lerobot, so_arm100_sim, torch; print(torch.__version__, torch.cuda.is_available())\""""),
+    ("code", f"""SRC = {TRAIN_F32!r}
+with open("/kaggle/temp/train_f32.py", "w") as f:   # kaggle/train_f32.py of the repository
+    f.write(SRC)"""),
     ("code", """# GL check: EGL first; fall back to OSMesa (apt is fine on Kaggle, not on the laptop)
 PY = "/kaggle/temp/venv/bin/python"
 def gl_ok(backend):
@@ -68,18 +78,20 @@ print("GL:", os.environ["MUJOCO_GL"])"""),
 DS = "/kaggle/temp/data/sim_smolvla"
 t0 = time.time()
 subprocess.run([PY, "-m", "so_arm100_sim.record", "--root", DS, "--repo-id", "local/sim_smolvla",
-                "--smolvla", "--episodes", str(EPISODES_PER_PAIR), "--tasks", *"{COMBOS}".split()],
+                "--smolvla", "--distinct-scenes", "--seed", "1",
+                "--episodes", str(EPISODES_PER_PAIR), "--tasks", *"{COMBOS}".split()],
                check=True)
 print(f"recording wall {{time.time() - t0:.0f}} s")
 print(open(DS + "/recording_log.json").read())"""),
-    ("code", """import re, shutil
-def train(steps, batch, out, log, extra=()):
-    cmd = [PY.replace("python", "lerobot-train"), "--policy.path=lerobot/smolvla_base",
+    ("code", """import math, re, shutil
+def train(steps, batch, out, log, extra=(), vlm="float16"):
+    cmd = [PY, "/kaggle/temp/train_f32.py", "--policy.path=lerobot/smolvla_base",
            "--dataset.repo_id=local/sim_smolvla", f"--dataset.root={DS}",
            "--policy.push_to_hub=false", "--policy.device=cuda", "--wandb.enable=false",
            f"--batch_size={batch}", f"--steps={steps}", f"--output_dir={out}", *extra]
     with open(log, "w") as f:   # on disk while it runs: the log survives a killed session
-        rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT).returncode
+        rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT,
+                            env=dict(os.environ, VLM_DTYPE=vlm)).returncode
     return rc, open(log).read()
 
 def s_per_step(log):
@@ -87,21 +99,31 @@ def s_per_step(log):
     v = [float(u) + float(d) for u, d in re.findall(r"updt_s:([0-9.]+) data_s:([0-9.]+)", log)]
     return sum(v[2:]) / len(v[2:]) if len(v) > 2 else float("nan")   # skip warm-up steps
 
-for BATCH in (32, 16, 8):
-    shutil.rmtree("/kaggle/temp/timing", ignore_errors=True)
-    rc, log = train(20, BATCH, "/kaggle/temp/timing", "/kaggle/working/timing.log",
-                    ["--log_freq=1", "--save_checkpoint=false"])
-    if rc == 0:
-        break
-    print(f"batch {BATCH} failed:", log[-400:])
-assert rc == 0, "timing run failed at every batch size: read /kaggle/working/timing.log"
-SPS = s_per_step(log)
-STEPS = int(TRAIN_HOURS * 3600 / SPS)
-print(f"Kaggle T4: batch {BATCH}, {SPS:.3f} s/step (mean of steps 3-20) -> {STEPS} steps in {TRAIN_HOURS} h")"""),
+# Time the frozen VLM in float16 and in float32 (the first run's bfloat16 took 13.5 s/step) and
+# keep the one with the most samples per second whose losses are all finite.
+best = None
+for vlm in ("float16", "float32"):
+    for batch in (32, 16, 8):
+        shutil.rmtree("/kaggle/temp/timing", ignore_errors=True)
+        rc, log = train(20, batch, "/kaggle/temp/timing", f"/kaggle/working/timing_{vlm}.log",
+                        ["--log_freq=1", "--save_checkpoint=false"], vlm)
+        losses = [float(x) for x in re.findall(r" loss:([0-9.]+|nan|inf)", log)]
+        if rc == 0 and losses and all(math.isfinite(x) for x in losses):
+            sps = s_per_step(log)
+            print(f"VLM {vlm}, batch {batch}: {sps:.3f} s/step, {batch / sps:.1f} samples/s")
+            if best is None or batch / sps > best[0]:
+                best = (batch / sps, vlm, batch, sps)
+            break
+        print(f"VLM {vlm}, batch {batch} failed:", log[-400:])
+assert best, "every timing run failed: read /kaggle/working/timing_*.log"
+_, VLM, BATCH, SPS = best
+hours = min(TRAIN_HOURS, SESSION_HOURS - (time.time() - T_START) / 3600)
+STEPS = int(hours * 3600 / SPS)
+print(f"Kaggle T4: VLM {VLM}, batch {BATCH}, {SPS:.3f} s/step -> {STEPS} steps in {hours:.1f} h")"""),
     ("code", """OUT = "/kaggle/temp/train"
 shutil.rmtree(OUT, ignore_errors=True)
 rc, log = train(STEPS, BATCH, OUT, "/kaggle/working/train.log",
-                [f"--save_freq={max(STEPS // 5, 100)}", "--log_freq=50"])
+                [f"--save_freq={max(STEPS // 5, 100)}", "--log_freq=50"], VLM)
 print(rc, log[-1500:])
 assert rc == 0, "training failed: read /kaggle/working/train.log\""""),
     ("code", """import zipfile

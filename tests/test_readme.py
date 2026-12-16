@@ -274,3 +274,13 @@ def test_contact_failure_tables():
         assert {x for k, x in v["replay_success"].items() if k.startswith(t + ":")} == w
     assert not any(e["success"] or e["grasped"] for k, r in run("smolvla_diag_model")["closed_loop"].items()
                    if not k.startswith("reach") for e in r)
+
+
+def test_weight_change_table():
+    w = run("smolvla_diag_weights")["weights"]
+    for name, key in (("action expert, bfloat16", "expert/bfloat16->bfloat16"),
+                      ("action expert, float32 (the layers LeRobot rebuilds)", "expert/float32->float32"),
+                      ("input and output projections, float32", "projections/float32->float32")):
+        assert (f"| {name} | {w[key]['count'] / 1e6:.1f}M | {100 * w[key]['changed']:.1f} % | "
+                f"{100 * w[key]['changed_at_bfloat16']:.1f} % |") in README
+    assert w["vlm_frozen/bfloat16->bfloat16"]["changed"] == 0.0

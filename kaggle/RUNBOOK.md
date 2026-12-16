@@ -11,10 +11,20 @@ python kaggle/preflight.py      # Python >= 3.12 with lerobot 0.6.1 and so-arm10
 It records 1 episode for 2 pairs with the notebook's own record command, parses the notebook's
 `lerobot-train` arguments with lerobot 0.6.1, and loads one batch (action chunk 50 x 6).
 It does not load the model: GPU memory at batch 32 and s/step are first measured on Kaggle.
-It uses the installed so-arm100-sim, while the notebook installs commit `4f9b6b1`; the recording path
-(`record.py`, `smolvla_export.py`, `instructions.py`, `expert.py`, `env.py`, `render.py`) has no commit after it
-as of 2026-11-22 (`git log 4f9b6b1..HEAD -- <those files>` is empty), and the same check passed once
-on an archive of `4f9b6b1` itself.
+It uses the installed so-arm100-sim and refuses if that changes any line of the commit the notebook
+installs (`SIM_REV` in `make_notebook.py`).
+
+## What changed since the first run (2026-12-12)
+
+| First run | Now | Why |
+|---|---|---|
+| trained weights in bfloat16 | float32 (`train_f32.py`) | 45 % of the expert's bfloat16 weights ended equal to the base checkpoint |
+| frozen VLM in bfloat16, 13.5 s/step | float16 or float32, whichever the timing runs find faster | a T4 has no bfloat16 hardware; the speed-up is not measured yet |
+| MuJoCo unpinned (4.1.0) | 3.13.0, as in the evaluation | contacts differ |
+| the same cube layouts for all 9 pairs | own layouts per pair, apart from the evaluation scenes | about 20 layouts in 180 episodes |
+| 20 episodes per pair, 2.5 h | 40 per pair, up to 8 h | about 2 epochs was short |
+
+Evidence: `docs/RESULTS.md`, "Why the contact tasks fail".
 
 ## Clicks
 
@@ -27,19 +37,19 @@ on an archive of `4f9b6b1` itself.
 3. **Save Version -> Save & Run All (Commit)**. The run continues with the browser closed.
    Do not use the interactive "Run All": an idle interactive session is stopped and its files are lost.
 4. When the version shows **Complete**: open it, **Output** tab, download `smolvla_sim.zip`,
-   `train.log` and `timing.log`.
+   `train.log` and the two `timing_*.log` files.
 
-## Expected time (estimates until the first run; nothing here is measured on Kaggle)
+## Expected time
 
 | Step | Estimate | Basis |
 |---|---|---|
-| Install (venv, lerobot, torch) | 5-10 min | download size, unmeasured |
-| Record 180 episodes (9 pairs x 20) | 45-90 min | laptop: 93 frames in 27 s on one core, CPU only |
-| Timing run, 20 steps | 5-10 min | includes the model download; up to 3 tries (batch 32, 16, 8) |
-| Fine-tune | 2.5 h | fixed by `TRAIN_HOURS`; the step count is sized from the timing run |
-| Zip | 1-3 min | about 1.8 GB (450M float32 parameters), stored without compression |
+| Install (venv, lerobot, torch) | 5-10 min | first run |
+| Record 360 episodes (9 pairs x 40) | about 2 h | first run: 180 episodes in 62 min |
+| Timing runs, 2 x 20 steps | 10-20 min | includes the model download; up to 3 batch sizes each |
+| Fine-tune | up to 8 h | `TRAIN_HOURS`, cut so that training ends 11 h after the start |
+| Zip | 1-3 min | about 1.1 GB, stored without compression |
 
-Total about 4-5 h of the 12 h session limit and of the 30 h weekly GPU quota.
+Total about 10-11 h of the 12 h session limit and of the 30 h weekly GPU quota.
 
 ## If it fails
 
@@ -47,20 +57,20 @@ Total about 4-5 h of the 12 h session limit and of the 30 h weekly GPU quota.
 |---|---|---|
 | Cell 2 stops at `pip`/`uv` | Internet off | turn Internet on, run again |
 | `nvidia-smi` prints nothing | no GPU selected | set the accelerator, run again |
-| `timing run failed at every batch size` | not a memory problem if batch 8 fails too | read `timing.log` in the Output tab |
+| `every timing run failed` | not a memory problem if batch 8 fails too | read the `timing_*.log` files in the Output tab |
 | `training failed` | see the last lines printed | `train.log` in the Output tab has the full log |
 
 `train.log` is written while training runs, so it survives a stopped session.
-The venv, dataset and checkpoints are in `/kaggle/temp` and are not saved: only the zip and the two logs are.
+The venv, dataset and checkpoints are in `/kaggle/temp` and are not saved: only the zip and the logs are.
 
 ## Check the result (laptop)
 
 ```
-mkdir -p runs/kaggle_t4 && unzip smolvla_sim.zip -d runs/kaggle_t4      # runs/* is git-ignored
-grep -c "updt_s" runs/kaggle_t4/train/train.log                          # log lines, one per 50 steps
-tail -3 runs/kaggle_t4/train/train.log                                   # last step = planned steps, loss
-python eval_smolvla_ft.py --ckpt runs/kaggle_t4/train/checkpoints/last/pretrained_model \
-    --episodes 1 --splits combo --out runs/smolvla_ft_smoke.json         # smallest first
+mkdir -p runs/kaggle_run2 && unzip smolvla_sim.zip -d runs/kaggle_run2      # runs/* is git-ignored
+grep -c "updt_s" runs/kaggle_run2/train/train.log                          # log lines, one per 50 steps
+tail -3 runs/kaggle_run2/train/train.log                                   # last step = planned steps, loss
+python eval_smolvla_ft.py --ckpt runs/kaggle_run2/train/checkpoints/last/pretrained_model \
+    --episodes 1 --splits combo --out runs/smolvla_run2_smoke.json         # smallest first
 ```
 
 Evaluation is CPU inference at about 3.16 s per 50-step chunk on 8 threads (measured, README), so the smoke is

@@ -34,7 +34,7 @@ def sim_edits_since(sim_dir, rev):
 
 def train_command(ds):
     """The argv the notebook's train() builds, captured instead of run."""
-    src = next(s for _, s in mk.CELLS if "def train(" in s).split("for BATCH")[0]
+    src = next(s for _, s in mk.CELLS if "def train(" in s).split("best = None")[0]
     seen = {}
 
     class Sub:
@@ -45,7 +45,7 @@ def train_command(ds):
             seen["cmd"] = cmd
             return type("R", (), {"returncode": 0})()
 
-    ns = {"PY": "/venv/bin/python", "DS": ds, "subprocess": Sub}
+    ns = {"PY": "/venv/bin/python", "DS": ds, "subprocess": Sub, "os": os}
     exec(src, ns)
     with tempfile.NamedTemporaryFile() as log:
         ns["train"](20, 2, os.path.join(ds, "_no_such_out"), log.name,
@@ -73,7 +73,8 @@ def main():
         ds = os.path.join(tmp, "sim_smolvla")
         pairs = mk.COMBOS.split()
         subprocess.run([sys.executable, "-m", "so_arm100_sim.record", "--root", ds,
-                        "--repo-id", "local/sim_smolvla", "--smolvla", "--episodes", "1",
+                        "--repo-id", "local/sim_smolvla", "--smolvla", "--distinct-scenes", "--seed", "1",
+                        "--episodes", "1",
                         "--tasks", pairs[0], pairs[5]], check=True)
         # what the notebook records must be what eval_smolvla_ft.py renders at test time
         with open(os.path.join(ds, "recording_log.json")) as f:
@@ -81,8 +82,8 @@ def main():
         assert log["size"] == [IMAGE["height"], IMAGE["width"]], (log["size"], IMAGE)
         assert log["cameras"] == list(SX.CAMERA_MAP.values()), log["cameras"]
         cmd = train_command(ds)
-        assert cmd[0] == "/venv/bin/lerobot-train", cmd[0]
-        sys.argv = ["lerobot-train", *cmd[1:]]
+        assert cmd[:2] == ["/venv/bin/python", "/kaggle/temp/train_f32.py"], cmd[:2]
+        sys.argv = ["lerobot-train", *cmd[2:]]
 
         @parser.wrap()
         def check(cfg: TrainPipelineConfig):
@@ -91,7 +92,7 @@ def main():
             missing = {"action", "task", *cfg.policy.input_features} - set(batch)
             assert not missing, missing
             assert batch["action"].shape[1:] == (cfg.policy.chunk_size, 6), batch["action"].shape
-            print(f"preflight ok: lerobot {lerobot.__version__}, {len(cmd) - 1} train arguments parse, "
+            print(f"preflight ok: lerobot {lerobot.__version__}, {len(cmd) - 2} train arguments parse, "
                   f"batch keys present, action chunk {tuple(batch['action'].shape[1:])}, "
                   f"images {log['size']} from {log['cameras']} as in the evaluation")
 

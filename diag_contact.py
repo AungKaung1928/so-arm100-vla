@@ -1,7 +1,8 @@
-"""Why does the SmolVLA fine-tune reach but not push, lift or pick_place? Three checks.
+"""Why does the SmolVLA fine-tune reach but not push, lift or pick_place? Four checks.
 
     python diag_contact.py data                       # simulator only, one thread
     python diag_contact.py version                    # run under one MuJoCo, then under another
+    python diag_contact.py weights --base <dir of lerobot/smolvla_base>
     python diag_contact.py model --ckpt runs/kaggle_t4/train/checkpoints/last/pretrained_model
 
 data   replays the training demonstrations (same seeds as `so_arm100_sim.record --seed 0`):
@@ -10,6 +11,7 @@ data   replays the training demonstrations (same seeds as `so_arm100_sim.record 
        constant joint offset is added to each 50-step chunk (how exact must a chunk be?).
 version  saves the demonstrations' actions under the installed MuJoCo, or replays a saved set
        under it: does an exact policy survive the version change?
+weights  share of the weights that differ from the base checkpoint, by role and number format.
 model  predicted chunk minus the expert's next 50 actions, on demonstrations from training and
        on new scenes, in degrees; then short closed-loop runs with replanning every N actions.
 """
@@ -123,6 +125,26 @@ def check_version(a):
     write_json(a.out or "runs/smolvla_diag_mujoco.json", out)
 
 
+def check_weights(a):
+    import torch
+    from safetensors import safe_open
+    tot = {}
+    with safe_open(os.path.join(a.base, "model.safetensors"), "pt") as b, \
+            safe_open(os.path.join(a.ckpt, "model.safetensors"), "pt") as f:
+        assert set(b.keys()) == set(f.keys())
+        for k in b.keys():
+            x, y = b.get_tensor(k), f.get_tensor(k)
+            role = "expert" if "lm_expert" in k else "vlm_frozen" if "vlm_with_expert" in k else "projections"
+            t = tot.setdefault(f"{role}/{str(x.dtype)[6:]}->{str(y.dtype)[6:]}", [0, 0, 0])
+            t[0] += x.numel()
+            t[1] += int((x.float() != y.float()).sum())
+            t[2] += int((x.to(torch.bfloat16) != y.to(torch.bfloat16)).sum())   # same resolution for all
+    out = {"ckpt": a.ckpt, "weights": {k: {"count": n, "changed": round(c / n, 4),
+                                            "changed_at_bfloat16": round(h / n, 4)} for k, (n, c, h) in tot.items()}}
+    print(out)
+    write_json(a.out or "runs/smolvla_diag_weights.json", out)
+
+
 def check_model(a):
     import mujoco
     import torch
@@ -176,12 +198,14 @@ def check_model(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("check", choices=["data", "version", "model"])
+    ap.add_argument("check", choices=["data", "version", "weights", "model"])
     ap.add_argument("--ckpt", default="runs/kaggle_t4/train/checkpoints/last/pretrained_model")
     ap.add_argument("--episodes", type=int, default=20)
+    ap.add_argument("--base", help="weights: the checkpoint the fine-tune started from")
     ap.add_argument("--actions", default="out/demo_actions.npz", help="version: written if missing, else replayed")
     ap.add_argument("--closed", type=int, default=1, help="model: closed-loop episodes per setting")
     ap.add_argument("--replan", type=int, nargs="*", default=[50, 10])
     ap.add_argument("--out")
     a = ap.parse_args()
-    {"data": check_data, "version": check_version, "model": check_model}[a.check](a)
+    {"data": check_data, "version": check_version, "weights": check_weights,
+     "model": check_model}[a.check](a)
