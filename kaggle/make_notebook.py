@@ -1,4 +1,6 @@
 """Writes smolvla_finetune.ipynb (Kaggle, GPU T4, Internet on). Run: python kaggle/make_notebook.py
+Run 3 (images 192x256, steps capped at run 2's 11,625):
+  python kaggle/make_notebook.py --height 192 --width 256 --max-steps 11625 --out kaggle/smolvla_run3.ipynb
 
 Kept as a script so the notebook is diffable and testable (tests/test_kaggle_notebook.py).
 """
@@ -43,6 +45,8 @@ T_START = time.time()
 TRAIN_HOURS = 8.0       # upper limit; shortened when recording took longer than planned
 SESSION_HOURS = 11.0    # training ends by then: Kaggle stops a session at 12 h and keeps nothing
 EPISODES_PER_PAIR = 40
+IMAGE_H, IMAGE_W = 96, 128   # recorded camera size; evaluation must render the same
+MAX_STEPS = None        # cap, to match an earlier run's step count
 import os, sys, subprocess
 os.environ["MUJOCO_GL"] = "egl"
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"   # T4 x2: one process, one GPU
@@ -78,7 +82,7 @@ print("GL:", os.environ["MUJOCO_GL"])"""),
 DS = "/kaggle/temp/data/sim_smolvla"
 t0 = time.time()
 subprocess.run([PY, "-m", "so_arm100_sim.record", "--root", DS, "--repo-id", "local/sim_smolvla",
-                "--smolvla", "--distinct-scenes", "--seed", "1",
+                "--smolvla", "--distinct-scenes", "--seed", "1", "--height", str(IMAGE_H), "--width", str(IMAGE_W),
                 "--episodes", str(EPISODES_PER_PAIR), "--tasks", *"{COMBOS}".split()],
                check=True)
 print(f"recording wall {{time.time() - t0:.0f}} s")
@@ -119,6 +123,8 @@ assert best, "every timing run failed: read /kaggle/working/timing_*.log"
 _, VLM, BATCH, SPS = best
 hours = min(TRAIN_HOURS, SESSION_HOURS - (time.time() - T_START) / 3600)
 STEPS = int(hours * 3600 / SPS)
+if MAX_STEPS:
+    STEPS = min(STEPS, MAX_STEPS)
 print(f"Kaggle T4: VLM {VLM}, batch {BATCH}, {SPS:.3f} s/step -> {STEPS} steps in {hours:.1f} h")"""),
     ("code", """OUT = "/kaggle/temp/train"
 shutil.rmtree(OUT, ignore_errors=True)
@@ -143,9 +149,12 @@ print(len(names), "files,", os.path.getsize(ZIP) // 2**20, "MB ->", ZIP)"""),
 ]
 
 
-def build():
+def build(height=96, width=128, max_steps=None):
     cells = [{"cell_type": "markdown", "metadata": {}, "source": MD.splitlines(True)}]
-    for kind, src in CELLS:
+    for i, (kind, src) in enumerate(CELLS):
+        if i == 0:
+            src = (src.replace("IMAGE_H, IMAGE_W = 96, 128", f"IMAGE_H, IMAGE_W = {height}, {width}")
+                      .replace("MAX_STEPS = None", f"MAX_STEPS = {max_steps}"))
         cells.append({"cell_type": kind, "metadata": {}, "execution_count": None,
                       "outputs": [], "source": src.splitlines(True)})
     return {"cells": cells, "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3",
@@ -154,7 +163,15 @@ def build():
 
 
 if __name__ == "__main__":
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "smolvla_finetune.ipynb")
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--height", type=int, default=96)
+    ap.add_argument("--width", type=int, default=128)
+    ap.add_argument("--max-steps", type=int, default=None)
+    ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                  "smolvla_finetune.ipynb"))
+    a = ap.parse_args()
+    path = a.out
     with open(path, "w") as f:
-        json.dump(build(), f, indent=1)
+        json.dump(build(a.height, a.width, a.max_steps), f, indent=1)
     print(path)

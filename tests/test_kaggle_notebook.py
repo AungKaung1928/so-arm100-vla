@@ -91,7 +91,7 @@ def test_zip_cell_packs_the_checkpoint_behind_the_last_symlink(tmp_path):
                      "train/recording_log.json", "train/train.log"}   # no optimizer state
 
 
-def _run_timing_cell(tmp_path, outcome, started_h_ago=0.0):
+def _run_timing_cell(tmp_path, outcome, started_h_ago=0.0, max_steps=None):
     """The whole timing cell with training replaced. outcome(vlm, batch) -> (loss, s/step) or None = out of memory."""
     import time
     calls = []
@@ -110,7 +110,7 @@ def _run_timing_cell(tmp_path, outcome, started_h_ago=0.0):
             stdout.write("\n".join(f"step:{i} loss:{res[0]} updt_s:{res[1]:.3f} data_s:0.000" for i in range(20)))
             return type("R", (), {"returncode": 0})()
 
-    ns = {"PY": "/venv/bin/python", "DS": "/ds", "TRAIN_HOURS": 8.0, "SESSION_HOURS": 11.0, "subprocess": Sub,
+    ns = {"PY": "/venv/bin/python", "DS": "/ds", "TRAIN_HOURS": 8.0, "SESSION_HOURS": 11.0, "MAX_STEPS": max_steps, "subprocess": Sub,
           "os": os, "time": time, "T_START": time.time() - 3600 * started_h_ago}
     exec(_train_cell().replace("/kaggle/working", str(tmp_path)).replace("/kaggle/temp", str(tmp_path)), ns)
     return calls, ns
@@ -131,6 +131,20 @@ def test_timing_cell_rejects_a_dtype_whose_loss_is_not_finite(tmp_path):
 def test_slow_recording_shortens_training_to_fit_the_session(tmp_path):
     _, ns = _run_timing_cell(tmp_path, lambda vlm, b: ("0.1", 1.0), started_h_ago=5.0)
     assert 21_500 < ns["STEPS"] <= 21_600                                         # 11 h - 5 h
+
+
+def test_max_steps_caps_training_at_an_earlier_runs_step_count(tmp_path):
+    _, ns = _run_timing_cell(tmp_path, lambda vlm, b: ("0.1", 1.0), max_steps=11_625)
+    assert ns["STEPS"] == 11_625                                                  # 8 h would be 28,800
+
+
+def test_run3_notebook_records_192x256_and_caps_steps():
+    cells = mk.build(192, 256, 11_625)["cells"]
+    setup = "".join(cells[1]["source"])
+    assert "IMAGE_H, IMAGE_W = 192, 256" in setup and "MAX_STEPS = 11625" in setup
+    code = "".join("".join(c["source"]) for c in cells)
+    assert '"--height", str(IMAGE_H), "--width", str(IMAGE_W)' in code
+    assert "IMAGE_H, IMAGE_W = 96, 128" in "".join(mk.build()["cells"][1]["source"])   # run 2 default kept
 
 
 def test_notebook_writes_the_tracked_training_wrapper(tmp_path):
