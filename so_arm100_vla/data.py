@@ -28,6 +28,20 @@ from so_arm100_sim.expert import ScriptedExpert
 IMAGE = dict(camera="front", height=96, width=128)
 
 
+def use_recorded_size(ckpt):
+    """Set IMAGE to the [height, width] the fine-tune's demonstrations were recorded at.
+
+    The Kaggle zip stores recording_log.json in train/, next to checkpoints/last/pretrained_model.
+    Without it (or without its size) IMAGE stays 96x128, as in runs 1-2. Returns IMAGE."""
+    log = os.path.join(os.path.abspath(ckpt), "..", "..", "..", "recording_log.json")
+    if os.path.exists(log):
+        with open(log) as f:
+            size = json.load(f).get("size")   # older recorders did not write it: 96x128
+        if size:
+            IMAGE.update(height=size[0], width=size[1])
+    return IMAGE
+
+
 # -- recording -----------------------------------------------------------
 
 def record_episode(env, expert, instruction, seed):

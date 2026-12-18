@@ -81,3 +81,13 @@ with the laptop CPU and thread count.
 A fine-tune counts as working when the loss in `train.log` falls and the seen-pair success is
 above the zero-shot 0.00; the held-out `combo` split is the number that answers the project's
 question (does the colour word bind to a task it was never paired with).
+
+## Run 3 (images 192x256)
+
+One change against run 2: demonstrations recorded at 192x256 instead of 96x128 (at 96x128 the cube is about
+6x3 px in the front camera), steps capped at run 2's 11,625. Notebook: `kaggle/smolvla_run3.ipynb`
+(`python kaggle/make_notebook.py --height 192 --width 256 --max-steps 11625 --out kaggle/smolvla_run3.ipynb`).
+Unzip to `runs/kaggle_run3` and check it as above. `eval_smolvla_ft.py` and `diag_contact.py` read the image size
+from `train/recording_log.json` in the zip, so they render at 192x256 without a flag (they print it).
+Compare with run 2 through the same `diag_contact.py model` cells: if the cube was too small to see, the joint error
+falls on both the policy's own demonstrations and the unseen layouts; if not, the next run tests more layouts per pair.

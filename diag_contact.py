@@ -25,7 +25,7 @@ from so_arm100_sim import instructions as I
 from so_arm100_sim import smolvla_export as SX
 from so_arm100_sim.env import ArmEnv
 from so_arm100_sim.expert import ScriptedExpert
-from so_arm100_vla.data import IMAGE
+from so_arm100_vla.data import IMAGE, use_recorded_size
 from so_arm100_vla.policy import write_json
 
 PAIRS = [f"{t}:{c}:distractors" for t, c in I.TRAIN_COMBOS]
@@ -164,6 +164,7 @@ def check_model(a):
     from so_arm100_vla import splits as S
     torch.manual_seed(0)
     policy, pre, post = load(a.ckpt)
+    print("images", use_recorded_size(a.ckpt), flush=True)   # render at the recorded size
     tasks = ("reach:red", "push:green", "lift:red", "pick_place:red")
     err, closed = {}, {}
     for pair in tasks:

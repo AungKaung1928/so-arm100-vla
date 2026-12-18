@@ -134,3 +134,16 @@ def test_runbook_eval_time_is_the_readme_number():
     readme = "".join(open(os.path.join(HERE, "..", f)).read() for f in ("README.md", "docs/RESULTS.md"))
     s = re.search(r"about ([\d.]+ s) per 50-step chunk", RUNBOOK).group(1)
     assert s in readme, s
+
+
+def test_eval_renders_at_the_size_the_demonstrations_were_recorded_at(tmp_path):
+    from so_arm100_vla import data as D
+    ckpt = tmp_path / "train/checkpoints/last/pretrained_model"
+    ckpt.mkdir(parents=True)
+    old = dict(D.IMAGE)
+    try:
+        assert D.use_recorded_size(ckpt) == old                     # no log: runs 1-2 size kept
+        (tmp_path / "train/recording_log.json").write_text('{"size": [192, 256]}')
+        assert D.use_recorded_size(ckpt) == dict(old, height=192, width=256)
+    finally:
+        D.IMAGE.clear(); D.IMAGE.update(old)

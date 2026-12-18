@@ -19,7 +19,7 @@ from so_arm100_sim import instructions as I
 from so_arm100_sim import smolvla_export as SX
 from so_arm100_sim.evaluate import evaluate, provenance
 from so_arm100_vla import splits as S
-from so_arm100_vla.data import IMAGE
+from so_arm100_vla.data import IMAGE, use_recorded_size
 from so_arm100_vla.policy import write_json
 
 
@@ -76,6 +76,7 @@ def main():
     ap.add_argument("--out", default="runs/smolvla_finetuned.json")
     a = ap.parse_args()
     policy, pre, post = load(a.ckpt)
+    print("images", use_recorded_size(a.ckpt), flush=True)   # render at the recorded size
     times, cells = [], {}
     for split in a.splits:
         pairs = I.HELDOUT_COMBOS if split == "combo" else I.TRAIN_COMBOS
