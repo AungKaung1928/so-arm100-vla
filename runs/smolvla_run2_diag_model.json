@@ -1,0 +1,128 @@
+{
+  "ckpt": "runs/kaggle_run2/train/checkpoints/last/pretrained_model",
+  "mujoco": "3.13.0",
+  "abs_error_deg": {
+    "reach:red/training": {
+      "first10": 3.59,
+      "chunk": 3.58,
+      "joint_peak": 6.08,
+      "hold_still": 8.24,
+      "chunks": 15
+    },
+    "reach:red/new": {
+      "first10": 4.57,
+      "chunk": 4.85,
+      "joint_peak": 7.76,
+      "hold_still": 10.22,
+      "chunks": 15
+    },
+    "push:green/training": {
+      "first10": 2.93,
+      "chunk": 4.21,
+      "joint_peak": 9.2,
+      "hold_still": 13.78,
+      "chunks": 15
+    },
+    "push:green/new": {
+      "first10": 7.07,
+      "chunk": 10.96,
+      "joint_peak": 20.58,
+      "hold_still": 15.68,
+      "chunks": 15
+    },
+    "lift:red/training": {
+      "first10": 2.29,
+      "chunk": 3.74,
+      "joint_peak": 9.28,
+      "hold_still": 11.6,
+      "chunks": 15
+    },
+    "lift:red/new": {
+      "first10": 5.47,
+      "chunk": 10.51,
+      "joint_peak": 20.92,
+      "hold_still": 12.39,
+      "chunks": 15
+    },
+    "pick_place:red/training": {
+      "first10": 3.3,
+      "chunk": 6.28,
+      "joint_peak": 13.71,
+      "hold_still": 17.14,
+      "chunks": 15
+    },
+    "pick_place:red/new": {
+      "first10": 6.68,
+      "chunk": 11.88,
+      "joint_peak": 22.56,
+      "hold_still": 14.97,
+      "chunks": 15
+    }
+  },
+  "closed_loop": {
+    "reach:red/replan50": [
+      {
+        "seed": 0,
+        "success": false,
+        "grasped": false,
+        "closest_cm": 3.7
+      }
+    ],
+    "reach:red/replan10": [
+      {
+        "seed": 0,
+        "success": false,
+        "grasped": false,
+        "closest_cm": 3.3
+      }
+    ],
+    "push:green/replan50": [
+      {
+        "seed": 2,
+        "success": false,
+        "grasped": false,
+        "closest_cm": 3.8
+      }
+    ],
+    "push:green/replan10": [
+      {
+        "seed": 2,
+        "success": false,
+        "grasped": false,
+        "closest_cm": 3.6
+      }
+    ],
+    "lift:red/replan50": [
+      {
+        "seed": 0,
+        "success": false,
+        "grasped": false,
+        "closest_cm": 1.8
+      }
+    ],
+    "lift:red/replan10": [
+      {
+        "seed": 0,
+        "success": false,
+        "grasped": false,
+        "closest_cm": 2.5
+      }
+    ],
+    "pick_place:red/replan50": [
+      {
+        "seed": 0,
+        "success": false,
+        "grasped": false,
+        "closest_cm": 4.6
+      }
+    ],
+    "pick_place:red/replan10": [
+      {
+        "seed": 0,
+        "success": false,
+        "grasped": false,
+        "closest_cm": 6.0
+      }
+    ]
+  }
+}

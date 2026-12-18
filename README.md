@@ -33,7 +33,7 @@ flowchart LR
     T["3 tokens → 128-wide transformer<br/>0.8M params, L1 loss<br/>162 training episodes"] --> A["chunk of 10 joint targets<br/>ChunkEnsembler → arm at 20 Hz"]
 ```
 
-Success rates are low: 0.8M parameters trained on 162 episodes. That is the baseline the SmolVLA fine-tune ([`kaggle/RUNBOOK.md`](kaggle/RUNBOOK.md)) has to beat. It has trained once, 676 steps on a Kaggle T4; in a smoke check of one episode per pair it solved 3 of 3 `reach` pairs, 0 of 6 other training pairs and 0 of 3 held-out pairs, all on one cube layout that was in its training data. That is no success rate, so it has no row above. Its joint error is 6-11° on its own demonstrations, and the contact tasks need about 1° or less ([why it fails](docs/RESULTS.md#why-the-contact-tasks-fail)).
+Success rates are low: 0.8M parameters trained on 162 episodes. That is the baseline the SmolVLA fine-tune ([`kaggle/RUNBOOK.md`](kaggle/RUNBOOK.md)) has to beat. Run 1, 676 steps on a Kaggle T4: in a smoke check of one episode per pair it solved 3 of 3 `reach` pairs, 0 of 6 other training pairs and 0 of 3 held-out pairs, all on one cube layout that was in its training data; its joint error is 6-11° on its own demonstrations, and the contact tasks need about 1° or less ([why it fails](docs/RESULTS.md#why-the-contact-tasks-fail)). Run 2 (float32 action expert, 40 own cube layouts per pair, 11,625 steps, 9 h on a T4) cut that error to 3.6-6.3°, but on cube layouts it never saw the error is 4.9-11.9° and the same smoke check solved 1 of 3 `reach` pairs, 0 of 6 other training pairs and 0 of 3 held-out pairs ([run 2](docs/RESULTS.md#run-2-float32-expert-own-layouts-11625-steps)). None of this is a success rate, so the fine-tune has no row above.
 
 ## Quick start
 

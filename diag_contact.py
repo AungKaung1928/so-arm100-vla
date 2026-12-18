@@ -16,6 +16,7 @@ model  predicted chunk minus the expert's next 50 actions, on demonstrations fro
        on new scenes, in degrees; then short closed-loop runs with replanning every N actions.
 """
 import argparse
+import json
 import os
 
 import numpy as np
@@ -49,6 +50,17 @@ def demo(env, seed):
         obs, _, done, info = env.step(a)
         if done:
             return np.array(states), np.array(actions), bool(info["success_ever"])
+
+
+def training_first_seed(recording_log, pair):
+    """First scene seed the recorder used for `pair` (so-arm100-sim record.scene_seed).
+    No log = run 1's recording: every task started at scene 0."""
+    if not recording_log:
+        return 0
+    with open(recording_log) as f:
+        rec = json.load(f)
+    index = list(rec["tasks"]).index(pair + ":distractors") if rec.get("distinct_scenes") else 0
+    return rec["seed"] * 100_000 + index * 1_000
 
 
 def demos(env, n, first_seed=0):
@@ -157,7 +169,7 @@ def check_model(a):
     for pair in tasks:
         env = make_env(pair + ":distractors", image=True)
         sents = S.sentences_for("seen", *pair.split(":"))
-        for where, first in (("training", 0), ("new", NEW_SCENES)):
+        for where, first in (("training", training_first_seed(a.recording_log, pair)), ("new", NEW_SCENES)):
             rows = []
             for seed, _, act in demos(env, a.episodes, first):
                 for t in sorted({0, len(act) // 3, 2 * len(act) // 3}):
@@ -205,6 +217,7 @@ if __name__ == "__main__":
     ap.add_argument("--actions", default="out/demo_actions.npz", help="version: written if missing, else replayed")
     ap.add_argument("--closed", type=int, default=1, help="model: closed-loop episodes per setting")
     ap.add_argument("--replan", type=int, nargs="*", default=[50, 10])
+    ap.add_argument("--recording-log", help="model: recording_log.json of the training data (run 2: own scenes per task)")
     ap.add_argument("--out")
     a = ap.parse_args()
     {"data": check_data, "version": check_version, "weights": check_weights,

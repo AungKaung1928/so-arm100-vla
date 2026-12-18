@@ -284,3 +284,55 @@ def test_weight_change_table():
         assert (f"| {name} | {w[key]['count'] / 1e6:.1f}M | {100 * w[key]['changed']:.1f} % | "
                 f"{100 * w[key]['changed_at_bfloat16']:.1f} % |") in README
     assert w["vlm_frozen/bfloat16->bfloat16"]["changed"] == 0.0
+
+
+def test_run2_tables():
+    """Run 2 (float32 expert, own layouts): every number in its README/RESULTS text comes from runs/*.json."""
+    w = run("smolvla_run2_diag_weights")["weights"]
+    for name, key in (("run 2: action expert, trained in float32", "expert/bfloat16->float32"),
+                      ("run 2: action expert, float32 (the layers LeRobot rebuilds)", "expert/float32->float32"),
+                      ("run 2: input and output projections, float32", "projections/float32->float32")):
+        assert (f"| {name} | {w[key]['count'] / 1e6:.1f}M | {100 * w[key]['changed']:.1f} % | "
+                f"{100 * w[key]['changed_at_bfloat16']:.1f} % |") in README
+    assert w["vlm_frozen/bfloat16->float16"]["changed"] < 0.001
+
+    m = run("smolvla_run2_diag_model")
+    e1, e2 = run("smolvla_diag_model")["abs_error_deg"], m["abs_error_deg"]
+    pairs = ("reach:red", "push:green", "lift:red", "pick_place:red")
+    for p in pairs:
+        assert e2[p + "/training"]["chunks"] == e2[p + "/new"]["chunks"] == 15
+        line = [l for l in README.splitlines() if l.startswith(f"| `{p}` |") and "°" in l][-1]   # run 2 table = last
+        shown = [float(x) for x in line.replace("°", "").split("|")[2:5]]
+        for got, want in zip(shown, (e1[p + "/training"]["chunk"], e2[p + "/training"]["chunk"], e2[p + "/new"]["chunk"])):
+            assert abs(got - want) <= 0.0501, (p, got, want)
+    train = [e2[p + "/training"]["chunk"] for p in pairs]
+    new = [e2[p + "/new"]["chunk"] for p in pairs]
+    assert f"cut that error to {min(train):.1f}-{max(train):.1f}°" in README
+    lo, hi = map(float, re.search(r"the error is ([\d.]+)-([\d.]+)°", README).groups())
+    assert abs(lo - min(new)) <= 0.0501 and abs(hi - max(new)) <= 0.0501, (lo, hi, new)
+    assert f"it is still {min(train):.1f}-{max(train):.1f}°" in README
+    gain = [e1[p + "/training"]["chunk"] / e2[p + "/training"]["chunk"] for p in pairs]
+    gap = [e2[p + "/new"]["chunk"] / e2[p + "/training"]["chunk"] for p in pairs]
+    assert f"demonstrations {min(gain):.1f}-{max(gain):.1f}x" in README.replace("\n", " ")
+    assert f"it is {min(gap):.1f}-{max(gap):.1f}x the training-layout error" in README.replace("\n", " ")
+    closed = [e for r in m["closed_loop"].values() for e in r]
+    assert len(closed) == 8 and not any(e["success"] or e["grasped"] for e in closed)
+    cm = [e["closest_cm"] for e in closed]
+    assert f"within {min(cm):.1f}-{max(cm):.1f} cm" in README.replace("\n", " ")
+
+    s = run("smolvla_run2_smoke")
+    tally = {}
+    for key, c in s["cells"].items():
+        assert c["n_episodes"] * len(c["seeds"]) == 1
+        split, task = key.split("/")[0], c["task"].split(":")[0]
+        won, n = tally.get((split, task), (0, 0))
+        tally[(split, task)] = (won + round(c["success_rate"]), n + 1)
+    tasks = ("reach", "push", "lift", "pick_place")
+    for label, split in (("training pairs, new layouts", "seen"), ("held-out pairs", "combo")):
+        cells = " | ".join("{}/{}".format(*tally[(split, k)]) if (split, k) in tally else "n/a" for k in tasks)
+        assert f"| {label} | {cells} |" in README
+    reach = tally[("seen", "reach")]
+    other = [sum(tally[("seen", k)][i] for k in tasks[1:]) for i in (0, 1)]
+    held = [sum(v[i] for (sp, _), v in tally.items() if sp == "combo") for i in (0, 1)]
+    assert (f"solved {reach[0]} of {reach[1]} `reach` pairs, {other[0]} of {other[1]} other training pairs "
+            f"and {held[0]} of {held[1]} held-out pairs") in README
