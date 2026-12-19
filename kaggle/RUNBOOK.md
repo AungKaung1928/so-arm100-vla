@@ -87,7 +87,18 @@ question (does the colour word bind to a task it was never paired with).
 One change against run 2: demonstrations recorded at 192x256 instead of 96x128 (at 96x128 the cube is about
 6x3 px in the front camera), steps capped at run 2's 11,625. Notebook: `kaggle/smolvla_run3.ipynb`
 (`python kaggle/make_notebook.py --height 192 --width 256 --max-steps 11625 --out kaggle/smolvla_run3.ipynb`).
+What happened (2026-12-18): the timing run measured 3.46 s per step at 192x256, so the 8 h budget allowed 8,327
+steps and the cap never applied. Run 3 therefore also trained 28 % fewer steps than run 2; a step-matched comparison
+needs a 96x128 run stopped at 8,327 steps (run 4 below), or a 192x256 run split over two sessions.
 Unzip to `runs/kaggle_run3` and check it as above. `eval_smolvla_ft.py` and `diag_contact.py` read the image size
 from `train/recording_log.json` in the zip, so they render at 192x256 without a flag (they print it).
 Compare with run 2 through the same `diag_contact.py model` cells: if the cube was too small to see, the joint error
 falls on both the policy's own demonstrations and the unseen layouts; if not, the next run tests more layouts per pair.
+
+## Run 4 (step-matched control for run 3)
+
+Run 2's recipe and 96x128 images, stopped at run 3's 8,327 steps, so run 3 and run 4 differ only in image size
+(same data seed, same 360 episodes, same learning-rate schedule length). Notebook: `kaggle/smolvla_run4_control.ipynb`
+(`python kaggle/make_notebook.py --height 96 --width 128 --max-steps 8327 --out kaggle/smolvla_run4_control.ipynb`).
+Unzip to `runs/kaggle_run4` and run the same `diag_contact.py model` cells. Run 3 against run 4 = the image-size
+effect at equal steps; run 4 against run 2 = the effect of 8,327 against 11,625 steps at 96x128.
