@@ -336,3 +336,18 @@ def test_run2_tables():
     held = [sum(v[i] for (sp, _), v in tally.items() if sp == "combo") for i in (0, 1)]
     assert (f"solved {reach[0]} of {reach[1]} `reach` pairs, {other[0]} of {other[1]} other training pairs "
             f"and {held[0]} of {held[1]} held-out pairs") in README
+
+
+def test_run3_training():
+    """Run 3 (192x256 images): weight table from runs/*.json; the step shortfall stated against run 2's count."""
+    w = run("smolvla_run3_diag_weights")["weights"]
+    for name, key in (("run 3: action expert, trained in float32", "expert/bfloat16->float32"),
+                      ("run 3: action expert, float32 (the layers LeRobot rebuilds)", "expert/float32->float32"),
+                      ("run 3: input and output projections, float32", "projections/float32->float32")):
+        assert (f"| {name} | {w[key]['count'] / 1e6:.1f}M | {100 * w[key]['changed']:.1f} % | "
+                f"{100 * w[key]['changed_at_bfloat16']:.1f} % |") in README
+    assert w["vlm_frozen/bfloat16->float16"]["changed"] < 0.001
+    text = README.replace("\n", " ")
+    assert "gave 8,327 steps" in text and "not run 2's 11,625" in text
+    assert f"image size and {round(100 * (1 - 8327 / 11625))} % fewer steps" in text
+    assert "Kaggle notebook GPU (one NVIDIA Tesla T4, 16 GB)" in text
