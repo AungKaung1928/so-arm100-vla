@@ -301,7 +301,8 @@ def test_run2_tables():
     pairs = ("reach:red", "push:green", "lift:red", "pick_place:red")
     for p in pairs:
         assert e2[p + "/training"]["chunks"] == e2[p + "/new"]["chunks"] == 15
-        line = [l for l in README.splitlines() if l.startswith(f"| `{p}` |") and "°" in l][-1]   # run 2 table = last
+        section = README.split("#### Run 2:", 1)[1].split("#### Run 3:", 1)[0]
+        line = next(l for l in section.splitlines() if l.startswith(f"| `{p}` |") and "°" in l)
         shown = [float(x) for x in line.replace("°", "").split("|")[2:5]]
         for got, want in zip(shown, (e1[p + "/training"]["chunk"], e2[p + "/training"]["chunk"], e2[p + "/new"]["chunk"])):
             assert abs(got - want) <= 0.0501, (p, got, want)
@@ -351,3 +352,39 @@ def test_run3_training():
     assert "gave 8,327 steps" in text and "not run 2's 11,625" in text
     assert f"image size and {round(100 * (1 - 8327 / 11625))} % fewer steps" in text
     assert "Kaggle notebook GPU (one NVIDIA Tesla T4, 16 GB)" in text
+
+
+@pytest.mark.parametrize("number", (3, 4))
+def test_run3_run4_evaluation_tables(number):
+    """Published evaluation rows must match the saved diagnostics and smoke cells."""
+    section = README.split(f"#### Run {number}:", 1)[1].split("#### ", 1)[0]
+    model = run(f"smolvla_run{number}_diag_model")
+    assert model["mujoco"] == "3.13.0"
+    for pair in ("reach:red", "push:green", "lift:red", "pick_place:red"):
+        errors = model["abs_error_deg"]
+        values = [errors[f"{pair}/{layout}"][metric]
+                  for layout in ("training", "new") for metric in ("first10", "chunk")]
+        assert all(errors[f"{pair}/{layout}"]["chunks"] == 15 for layout in ("training", "new"))
+        assert f"| `{pair}` | " + " | ".join(f"{v:.2f}°" for v in values) + " |" in section
+
+    smoke = run(f"smolvla_run{number}_smoke")
+    total_wins = total_n = 0
+    for split, label in (("seen", "training pairs, new layouts"), ("combo", "held-out pairs")):
+        counts = []
+        for task in ("reach", "push", "lift", "pick_place"):
+            cells = [c for key, c in smoke["cells"].items() if key.startswith(f"{split}/{task}:")]
+            assert all(c["n_episodes"] == 1 and c["seeds"] == [0] for c in cells)
+            wins = sum(round(c["success_rate"]) for c in cells)
+            total_wins += wins
+            total_n += len(cells)
+            counts.append(f"{wins}/{len(cells)}" if cells else "n/a")
+        assert f"| {label} | " + " | ".join(counts) + " |" in section
+    assert (total_wins, total_n) == ({3: 4, 4: 2}[number], 12)
+    short = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+    assert f"run {number}: {total_wins}/{total_n}" in short
+    for key, episodes in model["closed_loop"].items():
+        assert len(episodes) == 1
+        e = episodes[0]
+        assert f"| `{key}` | {int(e['success'])}/1 | {int(e['grasped'])}/1 | {e['closest_cm']:.1f} cm |" in section
+    assert "one episode per pair" in section and "4 threads" in section
+    assert "Not evaluated yet" not in section and "wait for the same CPU eval" not in section
