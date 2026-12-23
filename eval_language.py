@@ -37,6 +37,11 @@ def _one_thread():
     torch.set_num_interop_threads(1)
 
 
+# Episode j of seed s resets with s * 10_007 + j; the recorder uses k * 10_000 + attempt for pair k = 0..8.
+# From seed 9 on no evaluation scene can be a demonstration's scene (runs/scene_overlap.json).
+FIRST_SEED = 9
+
+
 def told_colour(color, swap):
     """The colour the instruction names: the target's own, or with `swap` the next cube colour
     in a fixed cycle (red -> green -> blue -> red). The success check always uses the target."""
@@ -107,6 +112,8 @@ def main():
     ap.add_argument("--splits", nargs="*", default=list(S.SPLITS))
     ap.add_argument("--episodes", type=int, default=100)
     ap.add_argument("--seeds", type=int, default=5)
+    ap.add_argument("--first-seed", type=int, default=FIRST_SEED,
+                    help="first evaluation seed; seeds 0-3 reuse scenes of the demonstrations")
     ap.add_argument("--physics", default="nominal")
     ap.add_argument("--out", default="")
     ap.add_argument("--jobs", type=int, default=1, help="cells evaluated in parallel processes")
@@ -116,7 +123,7 @@ def main():
     model, stats, encoder, ck = load_checkpoint(a.ckpt)
     stem = a.out or os.path.join("runs", "eval_" + os.path.splitext(os.path.basename(a.ckpt))[0]
                                  + ("_swapcolour" if a.swap_colour else ""))
-    seeds = tuple(range(a.seeds))
+    seeds = tuple(range(a.first_seed, a.first_seed + a.seeds))
     parallel = {}
     if a.jobs > 1:
         jobs = [(a.ckpt, split, t, c, a.episodes, seeds, a.physics, a.swap_colour)

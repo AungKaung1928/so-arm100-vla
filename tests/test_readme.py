@@ -21,13 +21,18 @@ def run(name):
         return json.load(f)
 
 
+def clean(tag, split):
+    """Rates without the evaluation seeds whose scenes were in the training data."""
+    return run("scene_overlap")["clean"][tag][split]
+
+
 def cell(r):
     return f"{r['success_rate']:.3f} ± {r['success_std_mean']:.3f}"
 
 
 @pytest.mark.parametrize("tag", ROWS)
 def test_at_a_glance_row(tag):
-    cells = " | ".join(cell(run(f"eval_policy_{tag}_s0_{s}")) for s in SPLITS)
+    cells = " | ".join(cell(clean(tag, s)) for s in SPLITS)
     assert f"| {ROWS[tag]} | {cells} |" in README
 
 
@@ -36,10 +41,11 @@ def test_minilm_results_row_and_per_task(split):
     r = run(f"eval_policy_minilm_s0_{split}")
     line = next(l for l in README.splitlines()
                 if l.startswith(f"| `LangPolicy`, MiniLM | success, `{split}` |"))
-    assert f"| {cell(r)} |" in line
-    assert (r["n_episodes"], len(r["seeds"])) == (20, 5)      # "20 episodes × 5 evaluation seeds"
+    c = clean("minilm", split)
+    assert f"| {cell(c)} |" in line
+    assert (r["n_episodes"], r["seeds"]) == (20, [0, 1, 2, 3, 4])
     if split != "combo":
-        want = ", ".join(f"{t} {r['by_task'][t]:.2f}" for t in ("reach", "push", "lift", "pick_place"))
+        want = ", ".join(f"{t} {c['by_task'][t]:.2f}" for t in ("reach", "push", "lift", "pick_place"))
         assert want in line
 
 
@@ -236,22 +242,50 @@ def test_smolvla_finetune_smoke_counts():
             f"and {held[0]} of {held[1]} held-out pairs") in README
 
 
-def test_seed_overlap_note():
-    rest = {"seen": [], "paraphrase": []}
-    first, others = [], []
+def test_clean_rates_match_the_per_seed_runs():
+    """runs/scene_overlap.json: the rates without the overlapping seeds, recomputed from the eval files."""
+    from scripts.scene_overlap import rates
+    o = run("scene_overlap")
+    assert o["dropped_seeds"] == {p: [s for s, n in enumerate(c["any_pair"]) if n]
+                                  for p, c in o["overlapping_episodes"].items()}
     for tag in ROWS:
-        for split in rest:
+        for split in SPLITS:
             cells = run(f"eval_policy_{tag}_s0_{split}")["cells"]
-            seeds = [c["per_seed"] for c in cells.values()]
-            rest[split].append(f"{sum(sum(s[1:]) / 4 for s in seeds) / len(seeds):.3f}")
-            if split == "seen":
-                red = next(c["per_seed"] for k, c in cells.items() if "reach:red" in k)
-                first.append(red[0])
-                others.append(sum(red[1:]) / 4)
-    for split, r in rest.items():
-        assert f"{r[0]}, {r[1]} and {r[2]}" in README.replace("\n", " "), (split, r)
+            got, want = rates(cells, o["dropped_seeds"]), o["clean"][tag][split]
+            assert got["by_task"] == pytest.approx(want["by_task"])
+            for k in ("success_rate", "success_std_mean"):
+                assert got[k] == pytest.approx(want[k])
+
+
+def test_scene_overlap_section():
+    o = run("scene_overlap")
+    cells = o["overlapping_episodes"]
+    for s in o["eval_seeds"]:
+        n = max(c["any_pair"][s] for c in cells.values())
+        own = [f"`{p}`" for p, c in cells.items() if c["same_pair"][s]]
+        assert len(own) <= 1
+        assert f"| {s} | {n} of 20 | {own[0] if own else 'none'} |" in README
+    kept = {}                                          # the kept seeds depend on the target colour only
+    for p, drop in o["dropped_seeds"].items():
+        kept.setdefault(p.split(":")[1], set()).add(tuple(s for s in o["eval_seeds"] if s not in drop))
+    assert kept == {"red": {(1, 2, 3, 4)}, "green": {(0, 2, 4)}, "blue": {(0, 1, 3, 4)}}
+    text = README.replace("\n", " ")
+    assert "red pairs keep seeds 1-4, green pairs 0, 2 and 4, blue pairs 0, 1, 3 and 4" in text
+    first, others, moved = [], [], []
+    for tag, name in (("minilm", "MiniLM"), ("hash", "hashed"), ("minilm_nofilm", "MiniLM, no FiLM")):
+        old = [run(f"eval_policy_{tag}_s0_{s}") for s in SPLITS]
+        assert f"| {name} | " + " | ".join(f"{r['success_rate']:.3f}" for r in old) + " |" in README
+        moved += [abs(r["success_rate"] - clean(tag, s)["success_rate"]) for r, s in zip(old, SPLITS)]
+        red = old[0]["cells"]["reach:red"]["per_seed"]
+        first.append(red[0])
+        others.append(sum(red[1:]) / 4)
+    assert f"The averages move by {max(moved):.3f} at most" in README
     assert (min(first), max(first)) == (0.6, 0.65)
     assert 0.225 <= min(others) + 1e-9 and max(others) <= 0.30 + 1e-9
+    for split in SPLITS:                               # "the mean ± sd ranges of all three rows overlap"
+        r = [clean(t, split) for t in ROWS]
+        assert (max(x["success_rate"] - x["success_std_mean"] for x in r)
+                <= min(x["success_rate"] + x["success_std_mean"] for x in r))
 
 
 def test_contact_failure_tables():

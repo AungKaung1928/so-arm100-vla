@@ -6,11 +6,11 @@ Results, the SmolVLA and Kaggle work, edge deployment and limits behind the shor
 
 | method | metric | value | condition |
 |---|---|---|---|
-| `LangPolicy`, MiniLM | success, `seen` | 0.110 ± 0.081 | per task: reach 0.25, push 0.04, lift 0.07, pick_place 0.01 |
-| `LangPolicy`, MiniLM | success, `paraphrase` | 0.097 ± 0.060 | reach 0.24, push 0.03, lift 0.03, pick_place 0.03 |
-| `LangPolicy`, MiniLM | success, `combo` | 0.027 ± 0.046 | held-out pairs `lift:blue`, `push:red`, `pick_place:green` |
+| `LangPolicy`, MiniLM | success, `seen` | 0.102 ± 0.081 | per task: reach 0.22, push 0.04, lift 0.08, pick_place 0.01 |
+| `LangPolicy`, MiniLM | success, `paraphrase` | 0.098 ± 0.060 | reach 0.23, push 0.03, lift 0.03, pick_place 0.03 |
+| `LangPolicy`, MiniLM | success, `combo` | 0.036 ± 0.051 | held-out pairs `lift:blue`, `push:red`, `pick_place:green` |
 | `LangPolicy`, MiniLM | final-epoch L1, training / held-out episodes | 0.057 / 0.128 | 162 training episodes, about 20 per (task, colour) pair |
-| encoder ablation | success spread across the three rows | every row inside the others' spread | base policy at 3–14%, no headroom |
+| encoder ablation | success spread across the three rows | the mean ± sd ranges of all three rows overlap | base policy at 3–13%, no headroom |
 | MiniLM cosine, "lift the green cube" vs | held-out paraphrases / other task / other colour | 0.38–0.84 / **0.63** / 0.82 | "hoist the green block" 0.38, "take the green cube and hold it up" 0.84; "push the red cube to the target"; "lift the blue cube" (`runs/minilm_cosines.json`) |
 | SmolVLA-base, zero-shot | success | 0.00 / 0.00 / 0.00 / 0.00 | 10 episodes per task, 0 of 40 |
 | SmolVLA-base | 50-step chunk inference p50 | 3.16 s (p90 3.30 s, n = 130) | 8 CPU threads; 63x the 50 ms control period |
@@ -20,15 +20,15 @@ Results, the SmolVLA and Kaggle work, edge deployment and limits behind the shor
 
 ### Key points
 
-- **The policy barely works, and the data is why.** Seen 0.110, paraphrase 0.097, combo 0.027, with reach at about a quarter and push, lift and pick_place at 0–7%; the final-epoch L1 is 0.128 on held-out demonstration episodes against 0.057 on training ones from 162 episodes, so it fits what it saw before language even enters, and the next experiment is more demonstrations per pair.
-- **The encoder ablation has no power.** MiniLM 0.110 / 0.097 / 0.027, hashed 0.092 / 0.073 / 0.027 and no-FiLM 0.137 / 0.110 / 0.033 are each inside the others' spread, so the ordering is noise at this success level and the test only becomes informative once the base policy is fixed.
+- **The policy barely works, and the data is why.** Seen 0.102, paraphrase 0.098, combo 0.036, with reach at about a fifth and push, lift and pick_place at 1–8%; the final-epoch L1 is 0.128 on held-out demonstration episodes against 0.057 on training ones from 162 episodes, so it fits what it saw before language even enters, and the next experiment is more demonstrations per pair.
+- **The encoder ablation has no power.** MiniLM 0.102 / 0.098 / 0.036, hashed 0.083 / 0.065 / 0.029 and no-FiLM 0.127 / 0.099 / 0.029 have overlapping mean ± sd ranges, so the ordering is noise at this success level and the test only becomes informative once the base policy is fixed.
 - **MiniLM is driven by surface words, not by the colour.** "lift the green cube" sits 0.63 from "push the red cube to the target" and 0.82 from "lift the blue cube", but only 0.38 from its own paraphrase "hoist the green block" and 0.84 from "take the green cube and hold it up", which shares its words; that is why `paraphrase` is hard and `combo` asks the policy to read colour out of two nearly parallel vectors.
 - **SmolVLA-base zero-shot scores 0 of 40 and costs 3.16 s per chunk.** One 50-step action chunk on 8 CPU threads is 63x the 50 ms control period, so a 450M-parameter VLA is not a real-time controller on CPU whatever its success after fine-tuning; the line is a calibration against a different embodiment, not evidence about SmolVLA.
 - **The LoRA gate passed at 0.51 s/step but no fine-tune was run.** 2,000 steps would be about 0.3 h, yet the gate timed the language-model half only (no vision tower, no flow-matching head), every policy here is one training seed, and the protocol was cut from 100 to 20 episodes per seed to fit 1.7 h per evaluation (`--jobs 8`).
 
 
-**Status: measured 2026-09-24.** The trained policy is weak (11% on seen
-instructions, 3% on held-out combinations) and the encoder ablation is
+**Status: measured 2026-09-24.** The trained policy is weak (10% on seen
+instructions, 4% on held-out combinations) and the encoder ablation is
 inside its own noise. Every number in this README is produced by the named command
 and copied from its JSON in `runs/`, never typed in.
 
@@ -70,7 +70,7 @@ held-out "hoist the {c} block".
 
 ### Results, 20 episodes x 5 seeds per (task, colour) cell, nominal physics
 
-`python eval_language.py --ckpt runs/policy_minilm_s0.pt --episodes 20 --seeds 5 --jobs 8`
+`python eval_language.py --ckpt runs/policy_minilm_s0.pt --episodes 20 --seeds 5 --first-seed 0 --jobs 8`
 
 The protocol was written as 100 episodes per seed. At about 1.7 hours per
 policy for 20 on this CPU, 100 would have been over eight hours per policy
@@ -79,12 +79,14 @@ seeds below is what that costs.
 
 | split | success | +- over seeds | reach | push | lift | pick_place |
 |---|---|---|---|---|---|---|
-| seen | 0.110 | 0.081 | 0.25 | 0.04 | 0.07 | 0.01 |
-| paraphrase | 0.097 | 0.060 | 0.24 | 0.03 | 0.03 | 0.03 |
-| combo | 0.027 | 0.046 | — | 0.03 | 0.03 | 0.02 |
+| seen | 0.102 | 0.081 | 0.22 | 0.04 | 0.08 | 0.01 |
+| paraphrase | 0.098 | 0.060 | 0.23 | 0.03 | 0.03 | 0.03 |
+| combo | 0.036 | 0.051 | — | 0.04 | 0.04 | 0.03 |
+
+Seeds whose scenes were in the training data are left out ([which ones](#evaluation-scenes-that-were-in-the-training-data)).
 
 **What this says: the policy barely works.** Reach succeeds about a
-quarter of the time; push, lift and pick-place sit between 0 and 7%, which
+fifth of the time; push, lift and pick-place sit between 1 and 8%, which
 is close to the floor (`eval_floor.py`, a policy that holds its start pose, same
 protocol: 0 of 1,200 episodes; `runs/eval_floor_hold.json`), so every success counted
 here is the policy's. This is the measured result, not a placeholder. The
@@ -138,25 +140,51 @@ because the policy, data and seeds are identical.
 
 | encoder | seen | paraphrase | combo |
 |---|---|---|---|
-| MiniLM | 0.110 ± 0.081 | 0.097 ± 0.060 | 0.027 ± 0.046 |
-| hashed | 0.092 ± 0.046 | 0.073 ± 0.057 | 0.027 ± 0.021 |
-| MiniLM, no FiLM | 0.137 ± 0.075 | 0.110 ± 0.056 | 0.033 ± 0.038 |
+| MiniLM | 0.102 ± 0.081 | 0.098 ± 0.060 | 0.036 ± 0.051 |
+| hashed | 0.083 ± 0.040 | 0.065 ± 0.046 | 0.029 ± 0.018 |
+| MiniLM, no FiLM | 0.127 ± 0.059 | 0.099 ± 0.035 | 0.029 ± 0.026 |
 
-Success rate, mean ± standard deviation over the 5 evaluation seeds, one
+Success rate, mean ± standard deviation over the 3 or 4 clean evaluation seeds, one
 training seed per encoder (the protocol said three; one training run is
 about four minutes, but each evaluation is 1.7 hours with `--jobs 8`, and three would have
 tripled that). `--no-film` removes the language modulation of the vision
 features, leaving language as a token only.
 
-**Seed 0 overlaps the training scenes of `reach:red`.** Those demonstrations were
-recorded on scene seeds 0-19, the same 20 scenes evaluation seed 0 uses. There the three
-policies score 0.60-0.65 on `seen`, against a mean of 0.23-0.30 over seeds 1-4. Without
-seed 0 the `seen` rates are 0.092, 0.079 and 0.126 and the `paraphrase` rates 0.087,
-0.072 and 0.101, in table order. `combo` has no `reach` cell.
+#### Evaluation scenes that were in the training data
 
-**The ablation does not separate the encoders.** Every row is inside the
-others' spread, and the ordering (no FiLM highest on `seen`) is noise at
-this success level: with the base policy at 3-14%, there is no headroom for
+**Correction, 2026-12-23.** The demonstrations of pair number k were recorded on scene seeds
+`k * 10_000` and up; evaluation seed s uses `s * 10_007` and up. The two ranges meet, so some
+evaluation episodes start from the exact scene of a demonstration. Until this date the page named
+only seed 0 with `reach:red`. `scripts/scene_overlap.py` compares the first recorded state of all
+180 demonstrations with every evaluation reset (`runs/scene_overlap.json`):
+
+| evaluation seed | scenes also used by a demonstration | same pair, so the episode is the demonstration's own scene |
+|---|---|---|
+| 0 | 20 of 20 | `reach:red` |
+| 1 | 13 of 20 | `reach:green` |
+| 2 | 6 of 20 | `reach:blue` |
+| 3 | 2 of 20 | `push:green` |
+| 4 | 0 of 20 | none |
+
+A scene has the same arm start and cube layout in every task with the same target colour, so
+`lift:red` at seed 0 also starts from a layout the policy was trained on. The tables on this page leave
+out every (pair, seed) block with such an episode: red pairs keep seeds 1-4, green pairs 0, 2 and 4, blue
+pairs 0, 1, 3 and 4. With another target colour the same seed puts the cubes on the same spots with the colours
+exchanged; those episodes stay in. Only seed 4 has no overlap of any kind, one seed of 20 episodes.
+
+| encoder | seen, all 5 seeds | paraphrase, all 5 seeds | combo, all 5 seeds |
+|---|---|---|---|
+| MiniLM | 0.110 | 0.097 | 0.027 |
+| hashed | 0.092 | 0.073 | 0.027 |
+| MiniLM, no FiLM | 0.137 | 0.110 | 0.033 |
+
+The effect is clear on `reach:red`: 0.60-0.65 on `seen` at seed 0, against a mean of 0.23-0.30 over
+seeds 1-4. The averages move by 0.011 at most, less than the spread over seeds. Nothing was
+rerun or retrained. `eval_language.py` now starts at evaluation seed 9, above every scene the recorder can use.
+
+**The ablation does not separate the encoders.** The mean ± sd ranges
+of the three rows overlap, and the ordering (no FiLM highest on `seen`) is noise at
+this success level: with the base policy at 3-13%, there is no headroom for
 the encoder to show a difference. The test is valid; the policy under it is
 too weak for it to have power. It becomes informative once the base policy
 is fixed by more data, and not before.

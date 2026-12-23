@@ -4,15 +4,15 @@ Language-conditioned multitask policy for simulated SO-ARM100 tabletop tasks, tr
 
 <img src="docs/media/demo.gif" width="640" alt="Two reach:red episodes of the hash-encoder policy, front camera: left reaches the red cube at step 54, right never does in 100 steps">
 
-The hash-encoder policy on `reach:red`, real time: one episode it solves, one it does not. It solved 4 of 8 such episodes (`runs/act_closed_loop.json`); rebuild with `scripts/make_demo.py`.
+The hash-encoder policy on `reach:red`, real time: one episode it solves, one it does not. It solved 4 of 8 such episodes, all on scenes from the `reach:red` demonstrations (`runs/act_closed_loop.json`); rebuild with `scripts/make_demo.py`.
 
-Success rate per split, nominal physics, 20 episodes × 5 evaluation seeds per (task, colour) cell, mean ± sd over seeds, one training seed per row. Measured 2026-09-24. Evaluation seed 0 reuses the `reach:red` training scenes, so `seen` and `paraphrase` are slightly high: over seeds 1-4 `seen` is 0.092, 0.079 and 0.126.
+Success rate per split, nominal physics, 20 episodes per evaluation seed and (task, colour) cell, 3 or 4 seeds per cell, mean ± sd over seeds, one training seed per row. Measured 2026-09-24. **Correction, 2026-12-23:** some evaluation scenes had the cube layout of a training demonstration. Those seeds are left out here; with all 5 seeds the MiniLM row was 0.110, 0.097 and 0.027 ([which scenes](docs/RESULTS.md#evaluation-scenes-that-were-in-the-training-data)).
 
 | policy | `seen` (training templates, training pairs) | `paraphrase` (held-out templates) | `combo` (held-out pairs) |
 |---|---|---|---|
-| `LangPolicy`, MiniLM encoder, FiLM | 0.110 ± 0.081 | 0.097 ± 0.060 | 0.027 ± 0.046 |
-| `LangPolicy`, hashed bag-of-words encoder | 0.092 ± 0.046 | 0.073 ± 0.057 | 0.027 ± 0.021 |
-| `LangPolicy`, MiniLM, no FiLM | 0.137 ± 0.075 | 0.110 ± 0.056 | 0.033 ± 0.038 |
+| `LangPolicy`, MiniLM encoder, FiLM | 0.102 ± 0.081 | 0.098 ± 0.060 | 0.036 ± 0.051 |
+| `LangPolicy`, hashed bag-of-words encoder | 0.083 ± 0.040 | 0.065 ± 0.046 | 0.029 ± 0.018 |
+| `LangPolicy`, MiniLM, no FiLM | 0.127 ± 0.059 | 0.099 ± 0.035 | 0.029 ± 0.026 |
 | SmolVLA-base, zero-shot, inference only | 0 of 40 episodes (10 per task); 3.16 s per action chunk on CPU | not run | not run |
 | scripted expert (bench, development readings) | 1.0 reach, 0.8–0.9 push, ≥ 0.9 lift / pick_place | n/a | n/a |
 
