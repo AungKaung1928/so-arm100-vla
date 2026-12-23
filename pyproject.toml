@@ -10,7 +10,7 @@ readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.12"
 dependencies = [
-    "so-arm100-sim[lerobot] @ git+https://github.com/AungKaung1928/so-arm100-sim.git@38569ac2132aaac0a1c61d945f932eb407060b66",
+    "so-arm100-sim[lerobot] @ git+https://github.com/AungKaung1928/so-arm100-sim.git@ea9f95c1ba55a56aa22f8728108994f703863330",
     "torch>=2.6",
     "numpy>=1.26",
 ]

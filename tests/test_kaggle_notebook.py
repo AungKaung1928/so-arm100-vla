@@ -212,6 +212,10 @@ def test_trained_weights_become_float32_and_frozen_ones_take_the_requested_dtype
     # the reason: an AdamW-sized step vanishes in bfloat16 and not in float32
     w = torch.tensor(0.02)
     assert w.to(torch.bfloat16) + 3e-5 == w.to(torch.bfloat16) and w + 3e-5 != w
+    # a learning-rate-sized step (1e-4) is lost only from 0.03125 up, as RESULTS.md and train_f32.py say
+    for x, lost in [(0.02, False), (0.03, False), (0.04, True), (0.1, True)]:
+        x = torch.tensor(x, dtype=torch.bfloat16)
+        assert (x + 1e-4 == x).item() is lost
 
 
 def test_install_cell_pins_the_mujoco_evaluation_runs_on():
@@ -219,6 +223,13 @@ def test_install_cell_pins_the_mujoco_evaluation_runs_on():
     src = "".join(next(c["source"] for c in mk.build()["cells"] if "uv pip" in "".join(c["source"])))
     req = open(os.path.join(HERE, "..", "requirements.txt")).read()
     assert re.search(r'"(mujoco==[\d.]+)"', src).group(1) == re.search(r"^mujoco==[\d.]+", req, re.M).group(0)
+
+
+def test_requirements_install_the_simulator_commit_the_notebook_records_with():
+    """preflight.py runs the notebook's record command on the installed simulator: an older pin has no --distinct-scenes."""
+    for path in ("requirements.txt", "pyproject.toml", os.path.join(".github", "workflows", "ci.yml")):
+        pins = re.findall(r"so-arm100-sim\.git@([0-9a-f]{40})", open(os.path.join(HERE, "..", path)).read())
+        assert pins and all(p.startswith(mk.SIM_REV) for p in pins), path
 
 
 def test_preflight_flags_changed_sim_lines_but_not_additions(tmp_path):

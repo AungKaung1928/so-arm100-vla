@@ -266,7 +266,8 @@ cell from 2 episodes:
 
 **45 % of the action expert ended where it started.** LeRobot 0.6.1 loads it in bfloat16 and AdamW
 updates it in place. A step of about the learning rate (1e-4) is below half the bfloat16
-spacing of a typical 0.02 weight, so it can round to nothing. Weights that differ from
+spacing of a weight of 0.03125 or more (half spacing 1.2e-4), so it can round to nothing; at 0.02
+(half spacing 6.1e-5) only smaller steps are lost. Weights that differ from
 `smolvla_base` after the run (`runs/smolvla_diag_weights.json`), also with both sides
 rounded to bfloat16 so that the rows compare at one resolution:
 

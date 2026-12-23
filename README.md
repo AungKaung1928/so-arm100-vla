@@ -49,6 +49,13 @@ pip install -r requirements.txt && pip install -e .                            #
               # it also prints the record / train / eval commands
 ```
 
+A fresh clone has no recorded demonstrations (`data/multitask`) and no trained checkpoints (`runs/*.pt`): both are git-ignored. The tests and the hold-still floor run without them; `verify.sh` skips the language probe and the C++ check until they exist. `scripts/make_demo.py`, `probe_language.py` and `eval_language.py` need them, so record and train first (hash encoder: no download):
+
+```bash
+python record_data.py --root data/multitask --episodes 20                 # about 12 min on one core
+python train.py --root data/multitask --encoder hash --epochs 30 --seed 0  # about four minutes; writes runs/policy_hash_s0.pt
+```
+
 The SmolVLA fine-tunes are the one GPU step: runs 1-4 trained on a free Kaggle notebook GPU (one NVIDIA Tesla T4, 16 GB), and that notebook also records their demonstrations ([`kaggle/RUNBOOK.md`](kaggle/RUNBOOK.md)). Everything else here, and every evaluation, runs on a laptop CPU.
 
 Recording 20 episodes per (task, colour) takes about 12 minutes on one core (2 per combination took 71 s, 2026-11-23); one evaluation of 20 × 5 episodes per cell takes about 1.7 h with `--jobs 8` (8 processes; far longer on one). Full commands, Docker and the C++ / ROS 2 builds: [docs/RESULTS.md](docs/RESULTS.md#reproducing).
