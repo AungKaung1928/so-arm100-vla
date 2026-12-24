@@ -440,3 +440,76 @@ def test_short_readme_headline_numbers():
             f"{z['forward_s_p50']:.2f} s per action chunk on CPU |") in short
     err = [v["chunk"] for k, v in run("smolvla_diag_model")["abs_error_deg"].items() if k.endswith("/training")]
     assert f"its joint error is {min(err):.0f}-{max(err):.0f}° on its own demonstrations" in short
+
+
+def test_results_page_restatements():
+    """docs/RESULTS.md says its main numbers several times (table, key points, prose).
+    The tests above find each number once in README + RESULTS; these tie the other places."""
+    page = open(os.path.join(ROOT, "docs", "RESULTS.md"), encoding="utf-8").read()
+    want = []
+    rate = {t: [clean(t, s) for s in SPLITS] for t in ROWS}
+    three = lambda t, sep: sep.join(f"{r['success_rate']:.3f}" for r in rate[t])
+    last = run("policy_minilm_s0")["trace"][-1]
+    episodes = run("policy_minilm_s0")["cfg"]["train_episodes"]
+    m = rate["minilm"]
+    want += ["Seen {:.3f}, paraphrase {:.3f}, combo {:.3f}".format(*(r["success_rate"] for r in m)),
+             f"L1 is {last['val_l1']:.3f} on held-out demonstration episodes against {last['train_l1']:.3f} on "
+             f"training ones from {episodes} episodes",
+             f"MiniLM {three('minilm', ' / ')}, hashed {three('hash', ' / ')} and no-FiLM {three('minilm_nofilm', ' / ')}",
+             f"episodes is {last['val_l1']:.3f} against {last['train_l1']:.3f} on the training ones",
+             f"from {episodes} training episodes"]
+    for split, r in zip(SPLITS, m):
+        tasks = " | ".join(f"{r['by_task'][t]:.2f}" if t in r["by_task"] else "—"
+                           for t in ("reach", "push", "lift", "pick_place"))
+        want.append(f"| {split} | {r['success_rate']:.3f} | {r['success_std_mean']:.3f} | {tasks} |")
+    for tag, name in (("minilm", "MiniLM"), ("hash", "hashed"), ("minilm_nofilm", "MiniLM, no FiLM")):
+        want.append(f"| {name} | " + " | ".join(cell(r) for r in rate[tag]) + " |")
+
+    z = run("smolvla_zero_shot")
+    p50, ratio = f"{z['forward_s_p50']:.2f}", f"{z['forward_s_p50'] / 0.05:.0f}"
+    total = sum(c["n_episodes"] for c in z["cells"].values())
+    timing = f"{p50} s (p90 {z['forward_s_p90']:.2f} s, n = {z['n_forward']})"
+    assert page.count(timing) == 2                          # results table and the zero-shot section
+    assert page.count(f"{ratio}x the 50 ms control period") == 3
+    want += [f"zero-shot scores 0 of {total} and costs {p50} s per chunk",
+             f"costs\n{p50} s on 8 CPU threads, which is {ratio}x",
+             f"\n0 of {total} episodes, as expected"]
+
+    g = run("lora_gate")
+    best = f"{g['step_s_best']:.2f}"
+    want += [f"The LoRA gate passed at {best} s/step",
+             f"stand-in of {g['params_total'] / 1e6:.1f}M parameters,\n{g['params_trainable'] / 1e6:.2f}M trainable "
+             f"({100 * g['params_trainable'] / g['params_total']:.2f}%), **{best} s per step on {g['threads']} threads, "
+             f"best of {len(g['step_s'])} -> {g['verdict']}**",
+             f"under {g['gate_s']:.0f} s/step, else NO-GO"]
+
+    c = run("minilm_cosines")
+    want += [f'sits {c["other_task"][1]:.2f} from "push the red cube to the target" and {c["other_colour"][1]:.2f}',
+             f'**{c["other_task"][1]:.2f} from "push the red cube to the target"** and {c["other_colour"][1]:.2f} from']
+
+    replay = run("smolvla_diag_mujoco")["replay_success"]
+    span = lambda task: sorted({v for k, v in replay.items() if k.startswith(task + ":")})
+    one = lambda task: "-".join(f"{v:.2f}" for v in span(task))
+    want.append(f"succeed on {one('reach')} of `reach` episodes, {one('push')}\nof `push`, {one('lift')} of `lift` "
+                f"and {one('pick_place')} of `pick_place`")
+
+    e3, e4 = (run(f"smolvla_run{n}_diag_model")["abs_error_deg"] for n in (3, 4))
+    pairs = ("reach:red", "push:green", "lift:red", "pick_place:red")
+    lower = lambda layout, metric: sum(e3[f"{p}/{layout}"][metric] < e4[f"{p}/{layout}"][metric] for p in pairs)
+    say = lambda n: "all 4" if n == 4 else f"{n} of 4"
+    want += [f"lower first10 error in {say(lower('training', 'first10'))} training cells and "
+             f"{say(lower('new', 'first10'))} new-layout cells",
+             f"Full-chunk error is lower in {say(lower('training', 'chunk'))} training cells and "
+             f"{say(lower('new', 'chunk'))} new-layout cells",
+             f"({e3['push:green/new']['chunk']:.2f}° versus {e4['push:green/new']['chunk']:.2f}°)"]
+    probes = [run(f"probe_language_{t}_s0") for t in ROWS]
+    cost = lambda part, key: [100 * (p[part][key] / p[part]["l1_recorded"] - 1) for p in probes]
+    span = lambda v, fmt: f"{min(v):{fmt}}-{max(v):{fmt}} %"
+    held, train = probes[0]["val"]["episodes"], probes[0]["train"]["episodes"]
+    want += [f"On the {held} held-out episodes the wrong colour costs {span(cost('val', 'l1_wrong_colour'), '.1f')} "
+             f"and the wrong task {span(cost('val', 'l1_wrong_task'), '.0f')}; on the\n{train} training episodes "
+             f"the wrong colour costs {span(cost('train', 'l1_wrong_colour'), '.0f')}",
+             f"it costs\n{span(cost('val', 'l1_other_image'), '.0f')} on held-out episodes and "
+             f"{span(cost('train', 'l1_other_image'), '.0f')} on training ones"]
+    for w in want:
+        assert w in page, w
