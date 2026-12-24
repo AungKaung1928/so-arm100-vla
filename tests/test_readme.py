@@ -422,3 +422,21 @@ def test_run3_run4_evaluation_tables(number):
         assert f"| `{key}` | {int(e['success'])}/1 | {int(e['grasped'])}/1 | {e['closest_cm']:.1f} cm |" in section
     assert "one episode per pair" in section and "4 threads" in section
     assert "Not evaluated yet" not in section and "wait for the same CPU eval" not in section
+
+
+def test_short_readme_headline_numbers():
+    """The short page repeats a few results in its own words: tie those sentences to the run files too."""
+    short = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+    cpp = [x["cpp_p50"] for x in run("act_cpp")["step_ms_rounds"]]
+    assert f"The policy step runs in {min(cpp):.2f}-{max(cpp):.2f} ms p50" in short
+    old = [run(f"eval_policy_minilm_s0_{s}") for s in SPLITS]
+    assert all(r["n_episodes"] == 20 for r in old) and "20 episodes per evaluation seed" in short
+    assert ("with all 5 seeds the MiniLM row was {:.3f}, {:.3f} and {:.3f}".format(*(r["success_rate"] for r in old))
+            in short)
+    z = run("smolvla_zero_shot")
+    per_task = {c["n_episodes"] * len(c["seeds"]) for c in z["cells"].values()}
+    assert len(per_task) == 1
+    assert (f"| 0 of {sum(c['n_episodes'] for c in z['cells'].values())} episodes ({per_task.pop()} per task); "
+            f"{z['forward_s_p50']:.2f} s per action chunk on CPU |") in short
+    err = [v["chunk"] for k, v in run("smolvla_diag_model")["abs_error_deg"].items() if k.endswith("/training")]
+    assert f"its joint error is {min(err):.0f}-{max(err):.0f}° on its own demonstrations" in short
