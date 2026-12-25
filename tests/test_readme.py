@@ -513,3 +513,78 @@ def test_results_page_restatements():
              f"{span(cost('train', 'l1_other_image'), '.0f')} on training ones"]
     for w in want:
         assert w in page, w
+
+
+def test_results_page_setup_numbers():
+    """Counts, seeds, versions and ranges that docs/RESULTS.md states around its tables."""
+    page = open(os.path.join(ROOT, "docs", "RESULTS.md"), encoding="utf-8").read()
+    half_up = lambda v: f"{int(v * 100 + 0.5 + 1e-9) / 100:.2f}"       # 0.225 is printed as 0.23
+    want = []
+
+    z = run("smolvla_zero_shot")
+    total = sum(c["n_episodes"] for c in z["cells"].values())
+    want += [f"| {z['episodes']} episodes per task, 0 of {total} |", f"| task | success ({z['episodes']} episodes each) |"]
+
+    o = run("scene_overlap")
+    seeds, demos = o["eval_seeds"], sum(len(v) for v in o["demo_scene_seeds"].values())
+    want += [f"\n{demos} demonstrations with every evaluation reset", f"so the {demos} demonstrations cover"]
+
+    def kept(colour):
+        drops = {tuple(v) for k, v in o["dropped_seeds"].items() if k.endswith(":" + colour)}
+        assert len(drops) == 1, (colour, drops)
+        gone = drops.pop()
+        keep = [s for s in seeds if s not in gone]
+        if keep == list(range(keep[0], keep[-1] + 1)):
+            return f"{keep[0]}-{keep[-1]}"
+        return ", ".join(map(str, keep[:-1])) + f" and {keep[-1]}"
+    want.append(f"red pairs keep seeds {kept('red')}, green pairs {kept('green')}, blue\npairs {kept('blue')}.")
+    free = [s for i, s in enumerate(seeds) if not any(v["any_pair"][i] for v in o["overlapping_episodes"].values())]
+    assert len(free) == 1
+    want.append(f"Only seed {free[0]} has no overlap of any kind, one seed of {o['episodes_per_seed']} episodes.")
+
+    red = [run(f"eval_policy_{t}_s0_seen")["cells"]["reach:red"]["per_seed"] for t in ROWS]
+    first, rest = [p[0] for p in red], [sum(p[1:]) / len(p[1:]) for p in red]
+    want.append(f"{min(first):.2f}-{max(first):.2f} on `seen` at seed {seeds[0]}, against a mean of "
+                f"{half_up(min(rest))}-{half_up(max(rest))} over\nseeds {seeds[1]}-{seeds[-1]}.")
+    src = open(os.path.join(ROOT, "eval_language.py"), encoding="utf-8").read()
+    want.append(f"now starts at evaluation seed {re.search(r'^FIRST_SEED = ([0-9]+)$', src, re.M).group(1)},")
+
+    chunks = lambda name: {v["chunks"] for v in run(name)["abs_error_deg"].values()}
+    assert chunks("smolvla_diag_model") == {6} and "five body joints, 6 chunks per\ncell from 2 episodes" in page
+    later = [chunks(f"smolvla_run{n}_diag_model") for n in (2, 3, 4)]
+    assert later == [{15}] * 3 and page.count("15 chunks per cell from 5 episodes") == 3
+
+    same = run("smolvla_diag_weights")["weights"]["expert/bfloat16->bfloat16"]["changed"]
+    want.append(f"**{100 * (1 - same):.0f} % of the action expert ended where it started.**")
+
+    d, mj = run("smolvla_diag_data"), run("smolvla_diag_mujoco")
+    by_sd = d["replay_success_by_chunk_offset_sd_deg"]
+    exact = [v["0.0"] for v in by_sd.values()]
+    header = "| pair | 0° | 0.5° | 1° | 2° | 5° |"
+    assert all(f"{float(c[:-1]):.1f}" in v for c in header.split(" | ")[1:] for v in by_sd.values() for c in [c.strip(" |")])
+    want += [header, f"random offset per 50-step chunk, {d['episodes_per_pair']} episodes per pair, success by offset sd:",
+             f"(replay through the SO-100 conversion keeps {min(exact):.2f}-{max(exact):.2f})",
+             f"Re-recording `push:green` under {mj['recorded_mujoco']} gives",
+             f"Kaggle log; {mj['replay_mujoco']}, which the evaluation used,"]
+
+    a = run("act_cpp")
+    assert a["onnxruntime"] == a["ort_version_cpp"]
+    want.append(f"C++ ONNX Runtime {a['onnxruntime']}, all on {a['threads']} thread,\nalternating over {a['rounds']} rounds "
+                f"of {a['n_time']:,} steps (`runs/act_cpp.json`")
+
+    red, blue = run("act_closed_loop"), run("act_closed_loop_reach_blue")
+    control = [run("act_closed_loop_control"), run("act_closed_loop_reach_blue_control")]
+    n = red["episodes"]
+    assert blue["episodes"] == n and all(c["episodes"] == n for c in control)
+    both = red["per_episode"] + blue["per_episode"]
+    over = [e["first_step_over_1e-3"] for e in both if e["first_step_over_1e-3"] is not None]
+    assert red["success_torch"] == red["success_onnx"]
+    assert {c["max_action_diff"] for c in control} == {0.0} and "differs by exactly 0 on both\ntasks" in page
+    want += [f"own copy of the same seeded episode, {n} episodes per task,",
+             f"outcome in {red['same_outcome']} of {n}, {red['success_torch']} successes each.",
+             f"{blue['same_outcome']} of {n}, {blue['success_torch']} successes against {blue['success_onnx']};",
+             f"in {len(over)} of {len(both)} episodes the executed actions differ by more than 1e-3\nrad after "
+             f"{min(over)}-{max(over)} steps, by up to {max(e['max_action_diff'] for e in both):.2f} rad.",
+             f"not on matching trajectories; {len(both)} episodes cannot tell"]
+    for w in want:
+        assert w in page, w
