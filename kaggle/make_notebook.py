@@ -2,6 +2,9 @@
 Run 3 (images 192x256, steps capped at run 2's 11,625):
   python kaggle/make_notebook.py --height 192 --width 256 --max-steps 11625 --out kaggle/smolvla_run3.ipynb
 
+Run 5 (80 new layouts per pair, run 4's image size and step count):
+  python kaggle/make_notebook.py --max-steps 8327 --episodes-per-pair 80 --seed 2 --out kaggle/smolvla_run5_layouts.ipynb
+
 Kept as a script so the notebook is diffable and testable (tests/test_kaggle_notebook.py).
 """
 import json
@@ -149,12 +152,16 @@ print(len(names), "files,", os.path.getsize(ZIP) // 2**20, "MB ->", ZIP)"""),
 ]
 
 
-def build(height=96, width=128, max_steps=None):
-    cells = [{"cell_type": "markdown", "metadata": {}, "source": MD.splitlines(True)}]
+def build(height=96, width=128, max_steps=None, episodes=40, seed=1):
+    md = (MD.replace("Records 40 successful", f"Records {episodes} successful")
+            .replace("--distinct-scenes --seed 1", f"--distinct-scenes --seed {seed}"))
+    cells = [{"cell_type": "markdown", "metadata": {}, "source": md.splitlines(True)}]
     for i, (kind, src) in enumerate(CELLS):
         if i == 0:
             src = (src.replace("IMAGE_H, IMAGE_W = 96, 128", f"IMAGE_H, IMAGE_W = {height}, {width}")
-                      .replace("MAX_STEPS = None", f"MAX_STEPS = {max_steps}"))
+                      .replace("MAX_STEPS = None", f"MAX_STEPS = {max_steps}")
+                      .replace("EPISODES_PER_PAIR = 40", f"EPISODES_PER_PAIR = {episodes}"))
+        src = src.replace('"--distinct-scenes", "--seed", "1"', f'"--distinct-scenes", "--seed", "{seed}"')
         cells.append({"cell_type": kind, "metadata": {}, "execution_count": None,
                       "outputs": [], "source": src.splitlines(True)})
     return {"cells": cells, "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3",
@@ -168,10 +175,12 @@ if __name__ == "__main__":
     ap.add_argument("--height", type=int, default=96)
     ap.add_argument("--width", type=int, default=128)
     ap.add_argument("--max-steps", type=int, default=None)
+    ap.add_argument("--episodes-per-pair", type=int, default=40)
+    ap.add_argument("--seed", type=int, default=1, help="recording seed: scenes seed * 100_000 + pair * 1_000 + attempt")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                                   "smolvla_finetune.ipynb"))
     a = ap.parse_args()
     path = a.out
     with open(path, "w") as f:
-        json.dump(build(a.height, a.width, a.max_steps), f, indent=1)
+        json.dump(build(a.height, a.width, a.max_steps, a.episodes_per_pair, a.seed), f, indent=1)
     print(path)

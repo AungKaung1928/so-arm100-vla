@@ -102,3 +102,19 @@ Run 2's recipe and 96x128 images, stopped at run 3's 8,327 steps, so run 3 and r
 (`python kaggle/make_notebook.py --height 96 --width 128 --max-steps 8327 --out kaggle/smolvla_run4_control.ipynb`).
 Unzip to `runs/kaggle_run4` and run the same `diag_contact.py model` cells. Run 3 against run 4 = the image-size
 effect at equal steps; run 4 against run 2 = the effect of 8,327 against 11,625 steps at 96x128.
+
+## Run 5 (80 layouts per pair)
+
+Run 4's recipe (96x128 images, 8,327 steps) with 80 instead of 40 demonstrations per pair, recorded with seed 2, so
+all 720 cube layouts are new: none is a layout of runs 2-4 and none is an evaluation scene (`tests/test_run4_notebook.py`).
+Notebook: `kaggle/smolvla_run5_layouts.ipynb`
+(`python kaggle/make_notebook.py --max-steps 8327 --episodes-per-pair 80 --seed 2 --out kaggle/smolvla_run5_layouts.ipynb`).
+Run 5 against run 4 = twice the layouts at equal steps (each layout is seen half as often). Recording takes about twice
+run 4's 2.2 h, which still leaves time for 8,327 steps inside the 11 h session; if the log shows fewer steps, the
+comparison is confounded and says so. Evaluate with `kaggle/smolvla_eval.ipynb` (30 episodes per pair, seeds 9-11).
+
+## Evaluation on Kaggle (`kaggle/smolvla_eval.ipynb`)
+
+`python kaggle/make_eval_notebook.py` writes it. Attach the training notebook as an input; it runs
+`eval_smolvla_ft.py --device cuda --episodes 10 --seeds 3 --first-seed 9` over the seen, held-out and paraphrase
+splits and saves `smolvla_eval.json` and `eval.log`. The script stops if an evaluation scene is a recording scene.
