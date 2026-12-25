@@ -58,7 +58,7 @@ def test_main_closed_loop_with_stub_policy(tmp_path, monkeypatch):
     if not render.available():
         pytest.skip("no offscreen GL context")
     p = StubPolicy()
-    monkeypatch.setattr(E, "load", lambda ckpt: (p, lambda x: x, lambda a: a))
+    monkeypatch.setattr(E, "load", lambda ckpt, device: (p, lambda x: x, lambda a: a))
     monkeypatch.setattr(E.I, "HELDOUT_COMBOS", [("lift", "blue")])   # one cell keeps it short
     out = tmp_path / "ft.json"
     monkeypatch.setattr(sys, "argv", ["eval_smolvla_ft.py", "--ckpt", "stub", "--episodes", "1",
@@ -99,7 +99,7 @@ def test_main_passes_episodes_and_seeds_through(tmp_path, monkeypatch):
         calls.append((task, n_episodes, seeds))
         return {"success_rate": 0.0}
 
-    monkeypatch.setattr(E, "load", lambda ckpt: (StubPolicy(), lambda x: x, lambda a: a))
+    monkeypatch.setattr(E, "load", lambda ckpt, device: (StubPolicy(), lambda x: x, lambda a: a))
     monkeypatch.setattr(E, "evaluate", fake_evaluate)
     out = tmp_path / "ft.json"
     monkeypatch.setattr(sys, "argv", ["eval_smolvla_ft.py", "--ckpt", "stub", "--episodes", "3",
@@ -110,3 +110,38 @@ def test_main_passes_episodes_and_seeds_through(tmp_path, monkeypatch):
     assert len(calls) == n_cells == len(r["cells"])
     assert all(n == 3 and s == (0, 1) for _, n, s in calls)
     assert r["episodes"] == 3 and r["seeds"] == 2
+    assert r["first_seed"] == 0 and r["device"] == "cpu" and r["training_scene_overlap"] is None
+
+
+def _ckpt(tmp_path, attempts):
+    """A checkpoint folder laid out like the Kaggle zip, with a recording log of 2 tasks."""
+    import json
+    ckpt = tmp_path / "train" / "checkpoints" / "last" / "pretrained_model"
+    ckpt.mkdir(parents=True)
+    (tmp_path / "train" / "recording_log.json").write_text(json.dumps(
+        {"seed": 1, "distinct_scenes": True, "tasks": {"a": {"attempts": attempts}, "b": {"attempts": 2}}}))
+    return str(ckpt)
+
+
+def test_training_scenes_are_read_from_the_recording_log(tmp_path):
+    assert E.training_scenes(_ckpt(tmp_path, 3)) == {100_000, 100_001, 100_002, 101_000, 101_001}
+    assert E.training_scenes(str(tmp_path / "nothing")) is None
+
+
+def test_main_refuses_an_evaluation_scene_that_was_recorded(tmp_path, monkeypatch):
+    """Seed 10 starts at scene 100_070: free with 40 recording attempts, a training scene with 71."""
+    import json
+    import sys
+
+    monkeypatch.setattr(E, "load", lambda ckpt, device: (StubPolicy(), lambda x: x, lambda a: a))
+    monkeypatch.setattr(E, "evaluate", lambda *a, **k: {"success_rate": 0.0})
+    out = tmp_path / "ft.json"
+    argv = ["eval_smolvla_ft.py", "--episodes", "2", "--seeds", "2", "--first-seed", "9", "--splits", "combo",
+            "--out", str(out), "--ckpt"]
+    monkeypatch.setattr(sys, "argv", argv + [_ckpt(tmp_path / "ok", 40)])
+    E.main()
+    r = json.loads(out.read_text())
+    assert r["training_scene_overlap"] == 0 and r["first_seed"] == 9
+    monkeypatch.setattr(sys, "argv", argv + [_ckpt(tmp_path / "bad", 71)])
+    with pytest.raises(SystemExit, match="1 evaluation scenes"):
+        E.main()
