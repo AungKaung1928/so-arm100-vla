@@ -588,3 +588,21 @@ def test_results_page_setup_numbers():
              f"not on matching trajectories; {len(both)} episodes cannot tell"]
     for w in want:
         assert w in page, w
+
+
+def test_smolvla_many_episode_evaluation():
+    """The 30-episodes-per-pair rows and sentences are read from the two Kaggle evaluation files."""
+    import smolvla_eval_text as t
+    short = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+    for number, images in ((3, "192x256"), (4, "96x128")):
+        d = t.load(number)
+        assert d["training_scene_overlap"] == 0 and d["device"] == "cuda"
+        assert (d["episodes"], d["seeds"], d["first_seed"]) == (10, 3, 9)
+        assert len(d["cells"]) == 21
+        assert all(c["n_episodes"] == 10 and c["seeds"] == [9, 10, 11] for c in d["cells"].values())
+        for row in t.rows(number):
+            assert row in README
+        assert t.short_row(number, images) in short
+    for sentence in t.sentences():
+        assert sentence in README
+    assert "30 episodes per pair" in short and "Kaggle T4" in short and "one training run each" in short
