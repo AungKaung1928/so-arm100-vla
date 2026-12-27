@@ -1,5 +1,7 @@
 # so-arm100-vla
 
+[![ci](https://github.com/AungKaung1928/so-arm100-vla/actions/workflows/ci.yml/badge.svg)](https://github.com/AungKaung1928/so-arm100-vla/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python 3.12](https://img.shields.io/badge/python-3.12-blue)](.github/workflows/ci.yml)
+
 Language-conditioned multitask policy for simulated SO-ARM100 tabletop tasks, trained from scratch on scripted demonstrations and tested on instructions and (task, colour) pairs it never saw. The policy step runs in 0.35-0.44 ms p50 through the ONNX Runtime C++ API (one thread), and a ROS 2 node wraps it (tested in CI).
 
 <img src="docs/media/demo.gif" width="640" alt="Two reach:red episodes of the hash-encoder policy, front camera: left reaches the red cube at step 54, right never does in 100 steps">
