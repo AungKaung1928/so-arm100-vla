@@ -552,7 +552,7 @@ in one process (`edge/fp32_interleaved.py`, n = 20 each, same input) OpenVINO FP
 3,008 / 3,221 ms p50 / p99 against PyTorch's 3,770 / 4,046 ms, 20 % faster (parity
 2.4e-6). INT8 weight compression goes further: weights 1.57 → 0.40 GB, p50 2.4x faster. But
 its error against PyTorch (up to 0.16) is the same size as the difference between
-two different inputs' chunks (0.13-0.19), so INT8 is not shown to be safe: that
+two different inputs' chunks (0.13-0.19 in that run, whose random inputs were others than those of the parity row), so INT8 is not shown to be safe: that
 needs closed-loop success on a fine-tuned checkpoint (smolvla_base itself scores 0.00
 on all four tasks here, so its success cannot show a drop).
 

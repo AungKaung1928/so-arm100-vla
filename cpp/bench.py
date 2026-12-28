@@ -156,11 +156,12 @@ def main():
         "tol": a.tol,
     }
     print(json.dumps(res, indent=2))
+    ok = res["max_abs_cpp_vs_torch"] <= a.tol and res["max_abs_python_ort_vs_torch"] <= a.tol   # a NaN fails too
+    if not ok:
+        raise SystemExit("parity FAILED: no JSON written")
     if a.out:
         with open(a.out, "w") as f:
             json.dump(res, f, indent=2)
-    ok = res["max_abs_cpp_vs_torch"] <= a.tol and res["max_abs_python_ort_vs_torch"] <= a.tol   # a NaN fails too
-    raise SystemExit(0 if ok else 1)
 
 
 if __name__ == "__main__":
