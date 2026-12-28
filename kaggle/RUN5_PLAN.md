@@ -49,5 +49,8 @@ The result is published whatever it is.
 ## Status
 
 - 2026-12-28, recording finished: 720 episodes, 39,444 frames, 5.2 h on a CPU machine.
-- 2026-12-28, training started on one T4.
-- The evaluation runs later, in its own session, when enough GPU quota is left for it. There is no result yet.
+- 2026-12-28, training finished on one T4: all 8,327 steps, so the comparison with run 4 is at equal steps. 6.84 h, about 7 epochs
+  (run 4: about 14). Training loss 0.694 at step 50 and 0.067 at the end; run 4 ended at 0.035
+  (`runs/smolvla_train_runs.json`). Run 5 saw each frame about half as often, so the higher loss alone does not say which run is better.
+- The evaluation has not run. It took 9.5 h of episode time for run 4 and gets its own session after the weekly reset of the
+  GPU quota. There is no success rate yet.

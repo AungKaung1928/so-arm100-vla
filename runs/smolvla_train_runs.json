@@ -51,5 +51,19 @@
   "log_lines": 166,
   "loss_step_50": 0.717,
   "loss_last_line": 0.035
+ },
+ "run5": {
+  "date": "2026-12-28",
+  "steps": 8327,
+  "episodes": 720,
+  "frames": 39444,
+  "timing_s_per_step": {
+   "float16": 2.584,
+   "float32": 9.585
+  },
+  "train_h": 6.84,
+  "log_lines": 166,
+  "loss_step_50": 0.694,
+  "loss_last_line": 0.067
  }
 }

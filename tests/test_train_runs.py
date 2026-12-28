@@ -43,6 +43,20 @@ def test_training_facts_in_the_pages():
         assert want in readme, want
 
 
+def test_run5_training_facts_in_the_plan():
+    plan = " ".join(read("kaggle", "RUN5_PLAN.md").split())
+    r4, r5 = RUNS["run4"], RUNS["run5"]
+    epochs = lambda r: round(r["steps"] * 32 / r["frames"])
+    assert r5["steps"] == r4["steps"] == 50 * r5["log_lines"] + 27
+    for want in (
+        f"{r5['episodes']} episodes, {r5['frames']:,} frames",
+        f"all {r5['steps']:,} steps, so the comparison with run 4 is at equal steps. {r5['train_h']} h, "
+        f"about {epochs(r5)} epochs (run 4: about {epochs(r4)}).",
+        f"Training loss {r5['loss_step_50']} at step 50 and {r5['loss_last_line']} at the end; run 4 ended at {r4['loss_last_line']}",
+    ):
+        assert want in plan, want
+
+
 def test_summary_reads_a_log(tmp_path):
     spec = importlib.util.spec_from_file_location("train_summary", os.path.join(ROOT, "kaggle", "train_summary.py"))
     mod = importlib.util.module_from_spec(spec)
