@@ -40,6 +40,17 @@ def test_language_changes_the_output():
     assert not torch.allclose(a, b)
 
 
+def test_language_reaches_the_keypoints_and_the_token():
+    """Two separate paths: FiLM on the image features, and the language token. One alone hides the loss of the other."""
+    torch.manual_seed(0)
+    img, st, a, b = torch.rand(1, 3, 32, 48), torch.zeros(1, 15), torch.randn(1, 384), torch.randn(1, 384)
+    film = LangPolicy(k=5, d=64, n_kp=8, layers=1, heads=4, feat=16).eval()
+    assert not torch.allclose(film.encode_image(img, a), film.encode_image(img, b))
+    token = LangPolicy(k=5, d=64, n_kp=8, layers=1, heads=4, film=False, feat=16).eval()
+    assert torch.equal(token.encode_image(img, a), token.encode_image(img, b))
+    assert not torch.allclose(token(img, st, a), token(img, st, b))
+
+
 def test_image_sizes_are_free():
     m = LangPolicy(k=4, d=64, n_kp=8, layers=1, heads=4, feat=16).eval()
     for h, w in ((32, 48), (96, 128)):
