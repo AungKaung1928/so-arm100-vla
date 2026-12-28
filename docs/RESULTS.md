@@ -526,18 +526,22 @@ A fine-tune replaces those stats with the dataset's own, so neither carries over
 0.3.0 library (`SmolVLA(...).to_openvino`, FP32; venv pins in
 `edge/requirements-edge.txt`, separate from the main requirements). 62 s, a
 1.57 GB weights file plus an OpenVINO tokenizer. `edge/parity_time.py` feeds the
-same preprocessed inputs (3 cameras at 512x512, 6-d state, 48 prompt tokens) to
-PyTorch and to the compiled OpenVINO model, both on 4 threads. Measured
+same inputs (3 cameras at 512x512, 6-d state, 48 prompt tokens) to
+PyTorch and to the compiled OpenVINO model. The state and the images are the
+library's sample input, random numbers and not camera pictures, in every run of
+this section: the output differences below say nothing about real frames. The
+timings are on 4 threads. Measured
 2026-11-21 on an Intel Core Ultra 5 225H in WSL2 (4 vCPUs visible), not a Jetson.
-The raw output of the edge runs was not kept, so unlike the tables above no
-`runs/*.json` backs this section and no test checks it; the commit that added each table
+The parity row has a run file, `runs/edge_parity.json` (2026-12-28, 2 threads, inputs seeded;
+the script exits 1 above 1e-4). The raw output of the other edge runs is not in the repo, so no
+`runs/*.json` backs them and no test checks them; the commit that added each table
 names its headline number (`git log -- edge/`).
 `edge/combo_1cam.py` and `edge/fp32_interleaved.py` take an optional JSON path
 as their third argument for the next run.
 
 | | value |
 |---|---|
-| max \|PyTorch - OpenVINO\| over one 50 x 6 action chunk | 3.9e-6 (3 inputs; the chunks differ by up to 0.18 between inputs) |
+| max \|PyTorch - OpenVINO\| over one 50 x 6 action chunk | 5.0e-6 (3 inputs; the chunks of inputs 2 and 3 differ from the first by up to 0.15). Until 2026-12-28 this row said 3.9e-6 and 0.18, from one run with unseeded inputs |
 | PyTorch FP32, one chunk (10 denoising steps), p50 / p99, n = 30 | 3,154 / 3,503 ms |
 | OpenVINO FP32, same, n = 30 | 3,096 / 3,255 ms |
 | OpenVINO INT8 weights (`edge/int8_ov.py`, `nncf.compress_weights` defaults, nncf 3.4.0), n = 30 | 1,295 / 1,476 ms |

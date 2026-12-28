@@ -1,13 +1,13 @@
 # What limits each backend
 
 SmolVLA-base (450M), laptop CPU, 4 threads, one 50-step action chunk = 2.5 s of motion at 20 Hz.
-Every number is from the README edge section; none has a tracked JSON yet (see "Open" below).
+Every number is from the README edge section; only the FP32 parity has a tracked JSON (see "Open" below).
 
 | Backend | Measured (p50 per chunk) | What limits it | What is not known |
 |---|---|---|---|
 | PyTorch FP32 | 3 cameras 3,770 ms interleaved; 1 camera 1,848 ms | The vision encoder: 1,521 ms of a 3,154 ms chunk (48 %) for 3 cameras at 512 px. Denoising steps are 13 %. | Nothing about accuracy: it is the reference. |
-| OpenVINO FP32 | 3 cameras 3,008 ms; 1 camera 1,398 ms | Same graph, same precision: 20-24 % faster than PyTorch, outputs equal to 3.9e-6. Still over the 2.5 s chunk at 3 cameras. Input shapes are fixed at export, so every camera count or resolution is a new export. | Whether a fine-tuned checkpoint exports the same way. |
-| OpenVINO INT8 weights | 3 cameras 1,295 ms; 1 camera 733 ms | Accuracy, not time: output differs from PyTorch by 0.07-0.16 per chunk, the same size as the change between two different inputs (0.18). | Closed-loop success. Open-loop error on a zero-shot model cannot decide it; needs the fine-tuned checkpoint. |
+| OpenVINO FP32 | 3 cameras 3,008 ms; 1 camera 1,398 ms | Same graph, same precision: 20-24 % faster than PyTorch, outputs equal to 5.0e-6 (`runs/edge_parity.json`). Still over the 2.5 s chunk at 3 cameras. Input shapes are fixed at export, so every camera count or resolution is a new export. | Whether a fine-tuned checkpoint exports the same way. |
+| OpenVINO INT8 weights | 3 cameras 1,295 ms; 1 camera 733 ms | Accuracy, not time: output differs from PyTorch by 0.07-0.16 per chunk, the same size as the change between two different inputs (0.13-0.19). Inputs were random numbers, not camera images. | Closed-loop success. Open-loop error on a zero-shot model cannot decide it; needs the fine-tuned checkpoint. |
 | ONNX Runtime | not run | The export library (physicalai-train 0.3.0, `SmolVLA.get_supported_export_backends()`) lists only `torch` and `openvino`. (The small ACT policy in so-arm100-il does have an ONNX Runtime row.) | Everything. |
 
 ## Levers, in order of measured effect

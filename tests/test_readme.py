@@ -77,6 +77,17 @@ def test_edge_notes_quote_only_timings_the_readme_states():
     assert not missing, missing
 
 
+def test_edge_parity_row():
+    """The PyTorch - OpenVINO difference, from the run file edge/parity_time.py writes only when it is under the limit."""
+    r = json.load(open(os.path.join(ROOT, "runs", "edge_parity.json")))
+    worst, moved = max(r["max_abs_diff"]), max(r["max_change_from_input_0"])
+    assert len(r["max_abs_diff"]) == 3 and all(0 <= d <= r["limit"] == 1e-4 for d in r["max_abs_diff"])
+    number = f"{worst:.1e}".replace("e-0", "e-")
+    assert f"| {number} (3 inputs; the chunks of inputs 2 and 3 differ from the first by up to {moved:.2f})" in README
+    assert f"{r['threads']} threads, inputs seeded" in README
+    assert f"outputs equal to {number} " in open(os.path.join(ROOT, "edge", "NOTES.md"), encoding="utf-8").read()
+
+
 def test_floor_line():
     r = run("eval_floor_hold")["splits"]
     episodes = sum(len(s["cells"]) * s["n_episodes"] * len(s["seeds"]) for s in r.values()
