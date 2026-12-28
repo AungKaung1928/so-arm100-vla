@@ -45,3 +45,9 @@ The result is published whatever it is.
   success of a small policy by several tenths. The interval covers the evaluation episodes, not another training run.
 - Whether the layouts or the number of different frames matter. Both double, and each frame is seen half as often.
 - Anything on a real arm.
+
+## Status
+
+- 2026-12-28, recording finished: 720 episodes, 39,444 frames, 5.2 h on a CPU machine.
+- 2026-12-28, training started on one T4.
+- The evaluation runs later, in its own session, when enough GPU quota is left for it. There is no result yet.
