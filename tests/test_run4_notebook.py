@@ -52,7 +52,9 @@ def test_run5_scenes_are_new_and_apart_from_the_evaluation():
 def test_run5_in_two_sessions_runs_the_same_cells():
     """Record + train = the one-session notebook, plus saving and loading the recording."""
     one, rec, train = (cells(f"smolvla_run5_{n}.ipynb")[1:] for n in ("layouts", "record", "train"))
-    assert rec[:3] == [one[0], one[1], one[3]] and len(rec) == 4      # settings, install, GL
+    settings, gpu_info = one[0].split("\nprint(subprocess.run([\"nvidia-smi\"")      # a CPU machine has no nvidia-smi
+    assert gpu_info and "nvidia-smi" not in "".join(rec)
+    assert rec[:3] == [settings, one[1], one[3]] and len(rec) == 4     # settings, install, GL
     assert rec[3].startswith(one[4]) and "sim_smolvla" in rec[3][len(one[4]):]
     assert len(train) == len(one) and [i for i in range(len(one)) if train[i] != one[i]] == [4]
     assert "sim_smolvla.zip" in train[4] and "so_arm100_sim.record" not in "".join(train)

@@ -175,6 +175,9 @@ with open(DS + "/meta/info.json") as f:
     n = json.load(f)["total_episodes"]
 print(n, "episodes")
 assert n == 9 * EPISODES_PER_PAIR, "the recording is not complete\""""
+GPU_INFO = """
+print(subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv"],
+                     capture_output=True, text=True).stdout)"""      # the program is missing on a CPU machine
 RECORD, TRAIN = 4, (2, 5, 6, 7)     # places in CELLS: the recording cell, the cells only training needs
 
 
@@ -182,8 +185,9 @@ def stage_cells(stage):
     if stage == "all":
         return MD, CELLS
     if stage == "record":
-        kind, src = CELLS[RECORD]
-        return MD_RECORD, [(kind, src + SAVE_DATA) if i == RECORD else c for i, c in enumerate(CELLS) if i not in TRAIN]
+        cells = [(kind, src.replace(GPU_INFO, "")) for kind, src in CELLS]
+        cells[RECORD] = ("code", cells[RECORD][1] + SAVE_DATA)
+        return MD_RECORD, [c for i, c in enumerate(cells) if i not in TRAIN]
     return MD_TRAIN, [("code", LOAD_DATA) if i == RECORD else c for i, c in enumerate(CELLS)]
 
 
