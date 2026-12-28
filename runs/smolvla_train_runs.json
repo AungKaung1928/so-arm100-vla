@@ -1,0 +1,55 @@
+{
+ "run1": {
+  "date": "2026-12-12",
+  "steps": 676,
+  "episodes": 180,
+  "frames": 10460,
+  "timing_s_per_step": {},
+  "train_h": 2.55,
+  "log_lines": 13,
+  "loss_step_50": 0.583,
+  "loss_last_line": 0.197
+ },
+ "run2": {
+  "date": "2026-12-16",
+  "steps": 11625,
+  "episodes": 360,
+  "frames": 19318,
+  "timing_s_per_step": {
+   "float16": 2.477,
+   "float32": 8.9
+  },
+  "train_h": 9.0,
+  "log_lines": 232,
+  "loss_step_50": 0.747,
+  "loss_last_line": 0.026
+ },
+ "run3": {
+  "date": "2026-12-18",
+  "steps": 8327,
+  "episodes": 360,
+  "frames": 19318,
+  "timing_s_per_step": {
+   "float16": 3.459,
+   "float32": 10.007
+  },
+  "train_h": 8.21,
+  "log_lines": 166,
+  "loss_step_50": 0.722,
+  "loss_last_line": 0.036
+ },
+ "run4": {
+  "date": "2026-12-19",
+  "steps": 8327,
+  "episodes": 360,
+  "frames": 19318,
+  "timing_s_per_step": {
+   "float16": 2.539,
+   "float32": 9.557
+  },
+  "train_h": 7.33,
+  "log_lines": 166,
+  "loss_step_50": 0.717,
+  "loss_last_line": 0.035
+ }
+}
