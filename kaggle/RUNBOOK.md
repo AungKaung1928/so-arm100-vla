@@ -105,12 +105,15 @@ effect at equal steps; run 4 against run 2 = the effect of 8,327 against 11,625 
 
 ## Run 5 (80 layouts per pair)
 
+**Run it as two sessions, record then train: [RUN5_PLAN.md](RUN5_PLAN.md)**, which also holds the evaluation rule. The one-session
+notebook below would end near the 12 h limit.
+
 Run 4's recipe (96x128 images, 8,327 steps) with 80 instead of 40 demonstrations per pair, recorded with seed 2, so
 all 720 cube layouts are new: none is a layout of runs 2-4 and none is an evaluation scene (`tests/test_run4_notebook.py`).
 Notebook: `kaggle/smolvla_run5_layouts.ipynb`
 (`python kaggle/make_notebook.py --max-steps 8327 --episodes-per-pair 80 --seed 2 --out kaggle/smolvla_run5_layouts.ipynb`).
 Run 5 against run 4 = twice the layouts at equal steps (each layout is seen half as often). Recording takes about twice
-run 4's 2.2 h, which still leaves time for 8,327 steps inside the 11 h session; if the log shows fewer steps, the
+run 4's 2.2 h; if the log shows fewer steps, the
 comparison is confounded and says so. Evaluate with `kaggle/smolvla_eval.ipynb` (30 episodes per pair, seeds 9-11).
 
 ## Evaluation on Kaggle (`kaggle/smolvla_eval.ipynb`)

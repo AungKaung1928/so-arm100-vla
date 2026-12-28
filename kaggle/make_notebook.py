@@ -5,6 +5,10 @@ Run 3 (images 192x256, steps capped at run 2's 11,625):
 Run 5 (80 new layouts per pair, run 4's image size and step count):
   python kaggle/make_notebook.py --max-steps 8327 --episodes-per-pair 80 --seed 2 --out kaggle/smolvla_run5_layouts.ipynb
 
+The same run in two sessions (recording needs no GPU, and both in one would pass Kaggle's 12 h limit, kaggle/RUN5_PLAN.md):
+  add --stage record --out kaggle/smolvla_run5_record.ipynb      # CPU session, saves sim_smolvla.zip
+  add --stage train  --out kaggle/smolvla_run5_train.ipynb       # GPU session, input = the output of the first
+
 Kept as a script so the notebook is diffable and testable (tests/test_kaggle_notebook.py).
 """
 import json
@@ -151,12 +155,44 @@ assert "train/checkpoints/last/pretrained_model/model.safetensors" in names, nam
 print(len(names), "files,", os.path.getsize(ZIP) // 2**20, "MB ->", ZIP)"""),
 ]
 
+MD_RECORD = """# Demonstrations for a SmolVLA fine-tune, recorded in a CPU session
 
-def build(height=96, width=128, max_steps=None, episodes=40, seed=1):
-    md = (MD.replace("Records 40 successful", f"Records {episodes} successful")
+Settings: Accelerator = None, Internet = on. The output `sim_smolvla.zip` is the input of the training notebook.
+Why two sessions: `kaggle/RUN5_PLAN.md`."""
+MD_TRAIN = """# SmolVLA-base fine-tune on demonstrations recorded in another notebook (Kaggle T4)
+
+Settings: Accelerator = GPU T4 x2 (one GPU is used), Internet = on, Input = the recording notebook whose output holds
+`sim_smolvla.zip`. Why two sessions, and the evaluation rule: `kaggle/RUN5_PLAN.md`."""
+SAVE_DATA = """
+import shutil
+print(shutil.make_archive("/kaggle/working/sim_smolvla", "zip", DS))"""
+LOAD_DATA = """import glob, json, shutil
+DS = "/kaggle/temp/data/sim_smolvla"
+zips = glob.glob("/kaggle/input/**/sim_smolvla.zip", recursive=True)
+assert len(zips) == 1, f"attach exactly one recording notebook as input: {zips}"
+shutil.unpack_archive(zips[0], DS)
+with open(DS + "/meta/info.json") as f:
+    n = json.load(f)["total_episodes"]
+print(n, "episodes")
+assert n == 9 * EPISODES_PER_PAIR, "the recording is not complete\""""
+RECORD, TRAIN = 4, (2, 5, 6, 7)     # places in CELLS: the recording cell, the cells only training needs
+
+
+def stage_cells(stage):
+    if stage == "all":
+        return MD, CELLS
+    if stage == "record":
+        kind, src = CELLS[RECORD]
+        return MD_RECORD, [(kind, src + SAVE_DATA) if i == RECORD else c for i, c in enumerate(CELLS) if i not in TRAIN]
+    return MD_TRAIN, [("code", LOAD_DATA) if i == RECORD else c for i, c in enumerate(CELLS)]
+
+
+def build(height=96, width=128, max_steps=None, episodes=40, seed=1, stage="all"):
+    md, stage_code = stage_cells(stage)
+    md = (md.replace("Records 40 successful", f"Records {episodes} successful")
             .replace("--distinct-scenes --seed 1", f"--distinct-scenes --seed {seed}"))
     cells = [{"cell_type": "markdown", "metadata": {}, "source": md.splitlines(True)}]
-    for i, (kind, src) in enumerate(CELLS):
+    for i, (kind, src) in enumerate(stage_code):
         if i == 0:
             src = (src.replace("IMAGE_H, IMAGE_W = 96, 128", f"IMAGE_H, IMAGE_W = {height}, {width}")
                       .replace("MAX_STEPS = None", f"MAX_STEPS = {max_steps}")
@@ -177,10 +213,11 @@ if __name__ == "__main__":
     ap.add_argument("--max-steps", type=int, default=None)
     ap.add_argument("--episodes-per-pair", type=int, default=40)
     ap.add_argument("--seed", type=int, default=1, help="recording seed: scenes seed * 100_000 + pair * 1_000 + attempt")
+    ap.add_argument("--stage", choices=["all", "record", "train"], default="all")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                                   "smolvla_finetune.ipynb"))
     a = ap.parse_args()
     path = a.out
     with open(path, "w") as f:
-        json.dump(build(a.height, a.width, a.max_steps, a.episodes_per_pair, a.seed), f, indent=1)
+        json.dump(build(a.height, a.width, a.max_steps, a.episodes_per_pair, a.seed, a.stage), f, indent=1)
     print(path)
