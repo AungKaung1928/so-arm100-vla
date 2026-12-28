@@ -159,7 +159,8 @@ def main():
     if a.out:
         with open(a.out, "w") as f:
             json.dump(res, f, indent=2)
-    raise SystemExit(0 if res["max_abs_cpp_vs_torch"] <= a.tol else 1)
+    ok = res["max_abs_cpp_vs_torch"] <= a.tol and res["max_abs_python_ort_vs_torch"] <= a.tol   # a NaN fails too
+    raise SystemExit(0 if ok else 1)
 
 
 if __name__ == "__main__":
