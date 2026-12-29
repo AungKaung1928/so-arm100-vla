@@ -52,5 +52,4 @@ The result is published whatever it is.
 - Training finished on one T4 (2026-12-28 14:31 to 21:22 UTC): all 8,327 steps, so the comparison with run 4 is at equal steps. 6.84 h, about 7 epochs
   (run 4: about 14). Training loss 0.694 at step 50 and 0.067 at the end; run 4 ended at 0.035
   (`runs/smolvla_train_runs.json`). Run 5 saw each frame about half as often, so the higher loss alone does not say which run is better.
-- The evaluation has not run. It took 9.5 h of episode time for run 4 and gets its own session after the weekly reset of the
-  GPU quota. There is no success rate yet.
+- Evaluation finished on one T4 (2026-12-29). No difference between run 5 and run 4 is shown on new layouts: 33/270 against 35/270 on the training pairs, difference -0.007, 95 % interval -0.059 to +0.044. Table: [docs/RESULTS.md](../docs/RESULTS.md#run-5-80-cube-layouts-per-pair-8327-steps).

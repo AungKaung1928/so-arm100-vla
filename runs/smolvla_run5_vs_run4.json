@@ -1,0 +1,58 @@
+{
+ "difference": -0.007407,
+ "ci95": [
+  -0.059259,
+  0.044444
+ ],
+ "conclusion": "no difference shown",
+ "n": 27,
+ "resamples": 10000,
+ "generator_seed": 0,
+ "by_pair": {
+  "seen/lift:green": [
+   -0.1,
+   0.1,
+   0.1
+  ],
+  "seen/lift:red": [
+   0.1,
+   0.0,
+   0.0
+  ],
+  "seen/pick_place:blue": [
+   0.1,
+   0.0,
+   0.0
+  ],
+  "seen/pick_place:red": [
+   0.3,
+   -0.1,
+   0.1
+  ],
+  "seen/push:blue": [
+   -0.1,
+   0.0,
+   0.0
+  ],
+  "seen/push:green": [
+   -0.1,
+   0.0,
+   0.0
+  ],
+  "seen/reach:blue": [
+   -0.3,
+   0.1,
+   0.2
+  ],
+  "seen/reach:green": [
+   -0.4,
+   -0.1,
+   0.1
+  ],
+  "seen/reach:red": [
+   0.0,
+   -0.1,
+   -0.1
+  ]
+ }
+}
