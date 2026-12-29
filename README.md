@@ -61,7 +61,7 @@ python record_data.py --root data/multitask --episodes 20                 # abou
 python train.py --root data/multitask --encoder hash --epochs 30 --seed 0  # about four minutes; writes runs/policy_hash_s0.pt
 ```
 
-The SmolVLA fine-tunes are the one GPU step: runs 1-4 trained on a free Kaggle notebook GPU (one NVIDIA Tesla T4, 16 GB), and that notebook also records their demonstrations ([`kaggle/RUNBOOK.md`](kaggle/RUNBOOK.md)). Everything else here, and every evaluation, runs on a laptop CPU.
+Only the SmolVLA fine-tunes used a GPU: runs 1-5 trained on a free Kaggle notebook GPU (one NVIDIA Tesla T4, 16 GB), and the 30-episodes-per-pair evaluations of runs 3-5 ran on one too. Their demonstrations were also recorded on Kaggle: in the training notebook for runs 1-4, in a separate CPU session for run 5 ([`kaggle/RUNBOOK.md`](kaggle/RUNBOOK.md)). Everything else here, the smoke checks of runs 1-4 included, ran on a laptop CPU.
 
 Recording 20 episodes per (task, colour) takes about 12 minutes on one core (2 per combination took 71 s, 2026-11-23); one evaluation of 20 × 5 episodes per cell takes about 1.7 h with `--jobs 8` (8 processes; far longer on one). Full commands, Docker and the C++ / ROS 2 builds: [docs/RESULTS.md](docs/RESULTS.md#reproducing).
 

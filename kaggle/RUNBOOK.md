@@ -1,6 +1,7 @@
 # Kaggle run: SmolVLA fine-tune
 
-One Kaggle session produces `smolvla_sim.zip`; everything after the download runs on the laptop.
+One Kaggle session produces `smolvla_sim.zip`; the checks after the download run on the laptop, the
+30-episodes-per-pair evaluations of runs 3-5 on Kaggle ([below](#evaluation-on-kaggle-kagglesmolvla_evalipynb)).
 
 ## Before the click (laptop, under a minute, one core)
 
