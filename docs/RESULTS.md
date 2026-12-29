@@ -16,7 +16,7 @@ Results, the SmolVLA and Kaggle work, edge deployment and limits behind the shor
 | SmolVLA-base | 50-step chunk inference p50 | 3.16 s (p90 3.30 s, n = 130) | 8 CPU threads; 63x the 50 ms control period |
 | LoRA gate, SmolVLM-256M LM shape | s/step, batch 1, seq 256, 8 threads | **0.51 s, best of 2 → GO** | rule fixed beforehand: GO under 5 s/step; 176.7M stand-in, 0.55M trainable (0.31%) |
 | evaluation | wall per policy | about 1.7 h | 20 × 5, `--jobs 8`; the written protocol of 100 × 5 would have been over 8 h |
-| Docker image | tests inside | 21 passed, 2 skipped | 3.13 GB, built 2026-09-23 |
+| Docker image | tests inside | 21 passed, 2 skipped | 3.13 GB, built 2026-09-23; not rebuilt since the fix of 2026-12-29 ([Reproducing](#reproducing)) |
 
 ### Key points
 
@@ -759,6 +759,9 @@ docker build -t so-arm100-vla . && docker run --rm so-arm100-vla   # offline tes
 ```
 
 Image built on 2026-09-23 and its default command passed inside it (21 tests passed, 2 skipped, the one that downloads a text encoder deselected), image size 3.13 GB.
+Tests added later read files the image did not copy: by 2026-12-29 its test command stopped with 8 collection errors and ran no test.
+The Dockerfile now copies the whole repository. The image was not rebuilt; the same command on the files it copies, outside Docker and
+without a graphics context, gives 148 passed, 4 skipped, 1 deselected (2026-12-29).
 
 
 - Simulation only, fixed front camera, three cubes of three colours.
