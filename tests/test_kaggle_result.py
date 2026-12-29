@@ -18,6 +18,7 @@ from lerobot.configs.types import FeatureType, PolicyFeature  # noqa: E402
 from lerobot.policies.factory import make_pre_post_processors  # noqa: E402
 from lerobot.policies.smolvla import modeling_smolvla  # noqa: E402
 from lerobot.policies.smolvla.configuration_smolvla import SmolVLAConfig  # noqa: E402
+from so_arm100_sim import render  # noqa: E402
 
 from test_kaggle_notebook import HERE, mk  # noqa: E402
 
@@ -107,6 +108,7 @@ def test_runbook_ckpt_path_loads_with_the_real_processors(downloaded):
     np.testing.assert_allclose(np.asarray(a).reshape(-1), np.full(6, 10.0))   # unnormalized with saved stats
 
 
+@pytest.mark.skipif(not render.available(), reason="no offscreen GL context")
 def test_one_episode_smoke_writes_json(downloaded, monkeypatch, tmp_path):
     ckpt, _ = downloaded
     out = tmp_path / "smoke.json"
