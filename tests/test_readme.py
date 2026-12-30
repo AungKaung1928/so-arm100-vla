@@ -58,6 +58,17 @@ def test_smolvla_zero_shot_line():
             in README)
 
 
+def test_expert_reference_values():
+    r = {t: run("bench_expert_success")["cells"][f"{t}/nominal"] for t in ("reach", "push", "lift", "pick_place")}
+    assert all((c["task"], c["n_episodes"], len(c["seeds"])) == (f"{t}:red", 100, 5) for t, c in r.items())
+    v = {t: f"{c['success_rate']:.2f} ± {c['success_std']:.2f}" for t, c in r.items()}
+    row = next(l for l in README.splitlines() if l.startswith("| scripted expert"))
+    assert "| " + ", ".join(f"{v[t]} {t}" for t in v) + " |" in row
+    text = " ".join(README.split())
+    assert (f"succeeds at {v['reach']} on `reach`, {v['push']} on `push`, {v['lift']} on `lift` and "
+            f"{v['pick_place']} on `pick_place`") in text
+
+
 def test_lora_gate_line():
     r = run("lora_gate")
     line = next(l for l in README.splitlines() if l.startswith("| LoRA gate"))

@@ -120,9 +120,12 @@ L1 is not success rate: the closed-loop wrong-instruction run (`eval_language.py
 written and tested but not yet run.
 
 Reference line: the scripted expert that produced the data succeeds at
-roughly 0.9 or better on `lift` and `pick_place`, 0.8-0.9 on `push`, 1.0 on
-`reach` in the bench's development readings; its measured table lives in
-the bench repository. A learned policy is bounded by it.
+1.00 ± 0.00 on `reach`, 0.76 ± 0.07 on `push`, 0.93 ± 0.02 on `lift` and 0.93 ± 0.01 on
+`pick_place`, measured in so-arm100-sim with the red cube and no distractors, 100 episodes x 5
+seeds (`runs/bench_expert_success.json`, copied from that repository; until 2026-12-31 this
+paragraph gave development readings, `push` 0.8-0.9). It is a reference, not an
+upper bound: on `lift`, same conditions, the PPO policy in so-arm100-rl scores higher (0.998,
+`runs/gap_nominal.json` there).
 
 
 

@@ -19,7 +19,7 @@ Success rate per split, nominal physics, 20 episodes per evaluation seed and (ta
 | SmolVLA fine-tune, run 4 (96x128 images), new cube layouts, 10 episodes x 3 seeds per pair | 35/270 (0.130) | 23/270 (0.085) | 3/90 (0.033) |
 | SmolVLA fine-tune, run 5 (96x128 images), new cube layouts, 10 episodes x 3 seeds per pair | 33/270 (0.122) | 20/270 (0.074) | 1/90 (0.011) |
 | SmolVLA-base, zero-shot, inference only | 0 of 40 episodes (10 per task); 3.16 s per action chunk on CPU | not run | not run |
-| scripted expert (bench, development readings) | 1.0 reach, 0.8–0.9 push, ≥ 0.9 lift / pick_place | n/a | n/a |
+| scripted expert, so-arm100-sim bench: red cube, no distractors, 100 episodes x 5 seeds per task (corrected 2026-12-31: this row held development readings, push 0.8–0.9) | 1.00 ± 0.00 reach, 0.76 ± 0.07 push, 0.93 ± 0.02 lift, 0.93 ± 0.01 pick_place | n/a | n/a |
 
 ```mermaid
 flowchart LR
