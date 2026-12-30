@@ -562,8 +562,8 @@ def test_results_page_setup_numbers():
 
     chunks = lambda name: {v["chunks"] for v in run(name)["abs_error_deg"].values()}
     assert chunks("smolvla_diag_model") == {6} and "five body joints, 6 chunks per\ncell from 2 episodes" in page
-    later = [chunks(f"smolvla_run{n}_diag_model") for n in (2, 3, 4)]
-    assert later == [{15}] * 3 and page.count("15 chunks per cell from 5 episodes") == 3
+    later = [chunks(f"smolvla_run{n}_diag_model") for n in (2, 3, 4, 5)]
+    assert later == [{15}] * 4 and page.count("15 chunks per cell from 5 episodes") == 4
 
     same = run("smolvla_diag_weights")["weights"]["expert/bfloat16->bfloat16"]["changed"]
     want.append(f"**{100 * (1 - same):.0f} % of the action expert ended where it started.**")
