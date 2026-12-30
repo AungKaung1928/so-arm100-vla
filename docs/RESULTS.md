@@ -501,7 +501,7 @@ Almost every success is a `reach` (26/90 and 28/90); push, lift and pick_place t
 The two image sizes are not separable: the differences between run 3 and run 4 are a few episodes
 in each row. Both fine-tunes land in the range of the 0.8M-parameter policy trained from scratch
 (0.102 / 0.098 / 0.036 at the top of this page, measured with 20 episodes per seed on other
-evaluation seeds, so the comparison is rough). The smoke counts of 4/12 and 2/12 above were
+evaluation seeds and with one camera instead of three, so the comparison is rough). The smoke counts of 4/12 and 2/12 above were
 one-episode noise. The evaluation took 9.0 h (run 3) and 9.5 h (run 4) of episode time on one T4, 0.96 s and 1.00 s p50 per 50-step action chunk.
 Not tested: more training seeds, more steps. More layouts per pair: run 5, next.
 

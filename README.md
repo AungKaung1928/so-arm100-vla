@@ -21,6 +21,8 @@ Success rate per split, nominal physics, 20 episodes per evaluation seed and (ta
 | SmolVLA-base, zero-shot, inference only | 0 of 40 episodes (10 per task); 3.16 s per action chunk on CPU | not run | not run |
 | scripted expert, so-arm100-sim bench: red cube, no distractors, 100 episodes x 5 seeds per task (corrected 2026-12-31: this row held development readings, push 0.8–0.9) | 1.00 ± 0.00 reach, 0.76 ± 0.07 push, 0.93 ± 0.02 lift, 0.93 ± 0.01 pick_place | n/a | n/a |
 
+The policies do not see the same pictures: `LangPolicy` gets one camera (front), the SmolVLA fine-tunes get three (top, front, side), and zero-shot SmolVLA-base gets the front picture in all three of its camera inputs. So a difference between the rows is not a difference between the models alone.
+
 ```mermaid
 flowchart LR
     I["instruction<br/>e.g. 'pick up the red cube'<br/>5 training + 3 held-out templates per task"] --> E
@@ -67,7 +69,7 @@ Recording 20 episodes per (task, colour) takes about 12 minutes on one core (2 p
 
 ## Limits
 
-Simulation only, fixed front camera, three cubes of three colours, templated language, scripted expert. The SmolVLA row is zero-shot from a different embodiment and says nothing about SmolVLA itself. Nothing here has run on a physical arm.
+Simulation only, fixed cameras, three cubes of three colours, templated language, scripted expert. The SmolVLA row is zero-shot from a different embodiment and says nothing about SmolVLA itself. Nothing here has run on a physical arm.
 
 ## License
 
