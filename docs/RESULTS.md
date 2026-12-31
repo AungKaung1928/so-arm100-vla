@@ -1,6 +1,6 @@
 # so-arm100-vla: full write-up
 
-Results, the SmolVLA and Kaggle work, edge deployment and limits behind the short [README](../README.md). `tests/test_readme.py` recomputes every number here from `runs/*.json`.
+Results, the SmolVLA and Kaggle work, edge deployment and limits behind the short [README](../README.md). `tests/test_readme.py` recomputes the result numbers here that have a tracked `runs/*.json`. Most edge timings and the INT8 numbers have no run file, so no test checks them.
 
 ### Results
 
@@ -29,8 +29,8 @@ Results, the SmolVLA and Kaggle work, edge deployment and limits behind the shor
 
 **Status: measured 2026-09-24.** The trained policy is weak (10% on seen
 instructions, 4% on held-out combinations) and the encoder ablation is
-inside its own noise. Every number in this README is produced by the named command
-and copied from its JSON in `runs/`, never typed in.
+inside its own noise. The numbers that have a run file are produced by the named
+command and copied from its JSON in `runs/`; the edge tables say which numbers have none.
 
 It **is**: a 128-wide transformer over three tokens (a frozen sentence
 embedding, 32 image keypoints from a small CNN, the arm's proprioception)
