@@ -497,7 +497,7 @@ every layout here is new to both checkpoints. One training run per checkpoint.
 | run 4 | held-out pairs | n/a | 1/30 | 2/30 | 0/30 | 3/90 |
 
 Success rate on training pairs is 0.122 for run 3 and 0.130 for run 4, with reworded instructions 0.104 and 0.085, on held-out pairs 0.011 and 0.033.
-Almost every success is a `reach` (26/90 and 28/90); push, lift and pick_place together are 7/180 and 7/180 on training pairs.
+Most successes are `reach` (26 of 33 and 28 of 35); push, lift and pick_place together are 7/180 and 7/180 on training pairs.
 The two image sizes are not separable: the differences between run 3 and run 4 are a few episodes
 in each row. Both fine-tunes land in the range of the 0.8M-parameter policy trained from scratch
 (0.102 / 0.098 / 0.036 at the top of this page, measured with 20 episodes per seed on other

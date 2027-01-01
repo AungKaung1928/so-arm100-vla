@@ -51,14 +51,14 @@ def short_row(number, images):
 def sentences():
     """Sentences of docs/RESULTS.md that repeat numbers of the two files."""
     d3, d4 = load(3), load(4)
-    reach = ["{}/{}".format(*counts(d, "seen", "reach")) for d in (d3, d4)]
+    reach = [f"{counts(d, 'seen', 'reach')[0]} of {counts(d, 'seen')[0]}" for d in (d3, d4)]
     other = [sum(counts(d, "seen", t)[0] for t in TASKS[1:]) for d in (d3, d4)]
     n_other = sum(counts(d3, "seen", t)[1] for t in TASKS[1:])
     return [
         f"Success rate on training pairs is {rate(d3, 'seen')} for run 3 and {rate(d4, 'seen')} for run 4, "
         f"with reworded instructions {rate(d3, 'paraphrase')} and {rate(d4, 'paraphrase')}, "
         f"on held-out pairs {rate(d3, 'combo')} and {rate(d4, 'combo')}.",
-        f"Almost every success is a `reach` ({reach[0]} and {reach[1]}); push, lift and pick_place together are "
+        f"Most successes are `reach` ({reach[0]} and {reach[1]}); push, lift and pick_place together are "
         f"{other[0]}/{n_other} and {other[1]}/{n_other} on training pairs.",
         f"The evaluation took {hours(d3)} h (run 3) and {hours(d4)} h (run 4) of episode time on one T4, "
         f"{d3['forward_s_p50']:.2f} s and {d4['forward_s_p50']:.2f} s p50 per 50-step action chunk.",
