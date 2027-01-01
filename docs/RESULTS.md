@@ -20,7 +20,7 @@ Results, the SmolVLA and Kaggle work, edge deployment and limits behind the shor
 
 ### Key points
 
-- **The policy barely works, and the data is why.** Seen 0.102, paraphrase 0.098, combo 0.036, with reach at about a fifth and push, lift and pick_place at 1–8%; the final-epoch L1 is 0.128 on held-out demonstration episodes against 0.057 on training ones from 162 episodes, so it fits what it saw before language even enters, and the next experiment is more demonstrations per pair.
+- **The policy barely works, and the data is why.** Seen 0.102, paraphrase 0.098, combo 0.036, with reach at about a fifth and push, lift and pick_place at 1–8% (no combo pair is a reach; without reach, seen is 0.044, so new pairs are not shown to be harder); the final-epoch L1 is 0.128 on held-out demonstration episodes against 0.057 on training ones from 162 episodes, so it fits what it saw before language even enters, and the next experiment is more demonstrations per pair.
 - **The encoder ablation has no power.** MiniLM 0.102 / 0.098 / 0.036, hashed 0.083 / 0.065 / 0.029 and no-FiLM 0.127 / 0.099 / 0.029 have overlapping mean ± sd ranges, so the ordering is noise at this success level and the test only becomes informative once the base policy is fixed.
 - **MiniLM is driven by surface words, not by the colour.** "lift the green cube" sits 0.63 from "push the red cube to the target" and 0.82 from "lift the blue cube", but only 0.38 from its own paraphrase "hoist the green block" and 0.84 from "take the green cube and hold it up", which shares its words; that is why `paraphrase` is hard and `combo` asks the policy to read colour out of two nearly parallel vectors.
 - **SmolVLA-base zero-shot scores 0 of 40 and costs 3.16 s per chunk.** One 50-step action chunk on 8 CPU threads is 63x the 50 ms control period, so a 450M-parameter VLA is not a real-time controller on CPU whatever its success after fine-tuning; the line is a calibration against a different embodiment, not evidence about SmolVLA.
@@ -83,7 +83,7 @@ seeds below is what that costs.
 | paraphrase | 0.098 | 0.060 | 0.23 | 0.03 | 0.03 | 0.03 |
 | combo | 0.036 | 0.051 | — | 0.04 | 0.04 | 0.03 |
 
-Seeds whose scenes were in the training data are left out ([which ones](#evaluation-scenes-that-were-in-the-training-data)).
+Seeds whose scenes were in the training data are left out ([which ones](#evaluation-scenes-that-were-in-the-training-data)). `seen` and `combo` are different mixes of tasks: no `combo` pair is a `reach`. Without `reach`, `seen` is 0.044 for this policy (19 of 440 episodes) against 0.036 on `combo` (8 of 220), 0.015 against 0.029 for the hashed encoder and 0.026 against 0.029 without FiLM. So these runs do not show that new pairs are harder than trained ones (added 2027-01-01).
 
 **What this says: the policy barely works.** Reach succeeds about a
 fifth of the time; push, lift and pick-place sit between 1 and 8%, which
@@ -110,7 +110,7 @@ recorded sentences it reproduces each training log's final val L1.
 
 On the 18 held-out episodes the wrong colour costs 0.8-2.1 % and the wrong task 11-18 %; on the
 162 training episodes the wrong colour costs 16-19 %. The policies use the colour word only on
-episodes they memorised, which is the near-zero `combo` result seen from the inside. The image
+episodes they memorised. (This page took the low `combo` rate as the same effect; without `reach`, `seen` is as low.) The image
 (the camera frame of another episode, other cube positions) tells the same story: it costs
 3-4 % on held-out episodes and 118-130 % on training ones. Off the training episodes, the
 policies run mostly on joint state and the task word. With 18 held-out episodes the 95 %
@@ -497,7 +497,7 @@ every layout here is new to both checkpoints. One training run per checkpoint.
 | run 4 | held-out pairs | n/a | 1/30 | 2/30 | 0/30 | 3/90 |
 
 Success rate on training pairs is 0.122 for run 3 and 0.130 for run 4, with reworded instructions 0.104 and 0.085, on held-out pairs 0.011 and 0.033.
-Most successes are `reach` (26 of 33 and 28 of 35); push, lift and pick_place together are 7/180 and 7/180 on training pairs.
+Most successes are `reach` (26 of 33 and 28 of 35); push, lift and pick_place together are 7/180 and 7/180 on training pairs. Compare the held-out pairs (1/90 and 3/90) with these, because none of them is a `reach`.
 The two image sizes are not separable: the differences between run 3 and run 4 are a few episodes
 in each row. Both fine-tunes land in the range of the 0.8M-parameter policy trained from scratch
 (0.102 / 0.098 / 0.036 at the top of this page, measured with 20 episodes per seed on other

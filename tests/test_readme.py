@@ -279,6 +279,32 @@ def test_clean_rates_match_the_per_seed_runs():
                 assert got[k] == pytest.approx(want[k])
 
 
+def test_seen_without_reach_stands_next_to_combo():
+    """No held-out pair is a reach, so the pages also give `seen` without it, from the evaluation files."""
+    o = run("scene_overlap")
+    pages = [" ".join(open(os.path.join(ROOT, p)).read().split()) for p in ("README.md", "docs/RESULTS.md")]
+    seen, combo = [], []
+    for tag in ("minilm", "hash", "minilm_nofilm"):
+        for split, out in (("seen", seen), ("combo", combo)):
+            kept = {p: [x for s, x in enumerate(c["per_seed"]) if s not in o["dropped_seeds"][p]]
+                    for p, c in run(f"eval_policy_{tag}_s0_{split}")["cells"].items()}
+            assert split == "seen" or not any(p.startswith("reach") for p in kept)
+            kept = [v for p, v in kept.items() if not p.startswith("reach")]
+            out.append((sum(sum(v) / len(v) for v in kept) / len(kept), round(20 * sum(map(sum, kept))), 20 * sum(map(len, kept))))
+    (a, b, c), (x, y, z) = [[f"{r[0]:.3f}" for r in rows] for rows in (seen, combo)]
+    assert f"`seen` is {a}, {b} and {c} for the three `LangPolicy` rows, against {x}, {y} and {z} on `combo`" in pages[0]
+    assert (f"`seen` is {a} for this policy ({seen[0][1]} of {seen[0][2]} episodes) against {x} on `combo` ({combo[0][1]} of {combo[0][2]}), "
+            f"{b} against {y} for the hashed encoder and {c} against {z} without FiLM") in pages[1]
+    assert f"without reach, seen is {a}," in pages[1]
+    import smolvla_eval_text as t
+    n = {k: [[t.counts(t.load(r), k, task) for task in t.TASKS[1:]] for r in (3, 4, 5)] for k in ("seen", "combo")}
+    (s3, s4, s5), (c3, c4, c5) = [[sum(c[0] for c in r) for r in n[k]] for k in ("seen", "combo")]
+    totals = [{sum(c[1] for c in r) for r in n[k]} for k in ("seen", "combo")]
+    assert totals == [{180}, {90}]
+    assert f"it is {s3}, {s4} and {s5} of 180 episodes, against {c3}, {c4} and {c5} of 90." in pages[0]
+    assert f"Compare the held-out pairs ({c3}/90 and {c4}/90) with these" in pages[1]
+
+
 def test_scene_overlap_section():
     o = run("scene_overlap")
     cells = o["overlapping_episodes"]

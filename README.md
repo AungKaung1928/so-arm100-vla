@@ -21,7 +21,7 @@ Success rate per split, nominal physics, 20 episodes per evaluation seed and (ta
 | SmolVLA-base, zero-shot, inference only | 0 of 40 episodes (10 per task); 3.16 s per action chunk on CPU | not run | not run |
 | scripted expert, so-arm100-sim bench: red cube, no distractors, 100 episodes x 5 seeds per task (corrected 2026-12-31: this row held development readings, push 0.8–0.9) | 1.00 ± 0.00 reach, 0.76 ± 0.07 push, 0.93 ± 0.02 lift, 0.93 ± 0.01 pick_place | n/a | n/a |
 
-The policies do not see the same pictures: `LangPolicy` gets one camera (front), the SmolVLA fine-tunes get three (top, front, side), and zero-shot SmolVLA-base gets the front picture in all three of its camera inputs. So a difference between the rows is not a difference between the models alone.
+`seen` and `combo` are not the same mix of tasks: no held-out pair is a `reach`, and `reach` is the easiest task. Without `reach`, `seen` is 0.044, 0.015 and 0.026 for the three `LangPolicy` rows, against 0.036, 0.029 and 0.029 on `combo`; for SmolVLA runs 3, 4 and 5 it is 7, 7 and 11 of 180 episodes, against 1, 3 and 1 of 90. So most of the gap between the two columns is the task mix, and with so few successes the table does not show that new pairs are harder. Also, the policies do not see the same pictures: `LangPolicy` gets one camera (front), the SmolVLA fine-tunes get three (top, front, side), and zero-shot SmolVLA-base gets the front picture in all three of its camera inputs. So a difference between the rows is not a difference between the models alone.
 
 ```mermaid
 flowchart LR
