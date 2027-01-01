@@ -4,13 +4,13 @@ One block per issue: title, then body. The known gaps at the first release.
 
 ---
 
-**LoRA fine-tune of SmolVLM is gated, not attempted**
+**LoRA fine-tune of SmolVLA: the gate said GO, not run**
 
 `lora_gate.py` measures one training step of a SmolVLM-256M-shaped decoder
-with rank-8 LoRA on the CPU. The decision rule is fixed at 5 s/step. If the
-gate says GO, the next step is a real LoRA on the SmolVLA action expert with
-the recorded dataset; if NO-GO, this issue closes as won't-fix and the README
-keeps saying so. Either way no fine-tuning result exists today.
+with rank-8 LoRA on the CPU. The rule was GO under 5 s/step; the measurement
+was 0.51 s (2026-09-22, docs/RESULTS.md, "The LoRA gate"). No LoRA run
+followed. The five SmolVLA fine-tunes (Kaggle, runs 1 to 5) train the action
+expert directly, without LoRA.
 
 ---
 
